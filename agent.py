@@ -509,6 +509,23 @@ _HANDLER = {
 }
 
 
+def _warne_fallback(ausgabe_name, absaetze, zellen):
+    """Warnt deutlich, wenn im Ergebnis Originaltext stehen geblieben ist."""
+    if not absaetze and not zellen:
+        return
+    print("\n" + "!" * 60)
+    print(f"ACHTUNG: {ausgabe_name} enthaelt noch Originaltext!")
+    if absaetze:
+        print(f"  {absaetze} x ORIGINALABSATZ steht UNVERAENDERT im Ergebnis - mit allen")
+        print("  Namen und Daten, die darin vorkommen.")
+    if zellen:
+        print(f"  {zellen} x Tabellenzelle: nur E-Mail/Telefon ersetzt, Namen und Firmen")
+        print("  koennen noch im Klartext dastehen.")
+    print("  NICHT weitergeben, bevor diese Stellen von Hand geprueft sind.")
+    print(f"  Die Stellen stehen in {FALLBACK_LOG.name} (enthaelt KLARTEXT).")
+    print("!" * 60)
+
+
 def verarbeite_datei(pfad):
     """Verarbeitet eine einzelne Datei je nach Format und Modus."""
     pfad = Path(pfad)
@@ -516,6 +533,7 @@ def verarbeite_datei(pfad):
     print(f"\n{'=' * 50}\nVerarbeite: {pfad.name}")
 
     datei_stat = Statistik()
+    absaetze_vorher, zellen_vorher = FALLBACK_ABSATZ_ZAEHLER, FALLBACK_ZAEHLER
 
     if suffix in _HANDLER:
         handler, out_suffix = _HANDLER[suffix]
@@ -535,6 +553,8 @@ def verarbeite_datei(pfad):
     SESSION_STAT.merge(datei_stat)
     shutil.move(str(pfad), str(PROCESSED_DIR / pfad.name))
     print("Original verschoben nach: processed/")
+    _warne_fallback(output.name, FALLBACK_ABSATZ_ZAEHLER - absaetze_vorher,
+                    FALLBACK_ZAEHLER - zellen_vorher)
 
 
 # --- Fehlerbehandlung ----------------------------------------------------
@@ -882,9 +902,14 @@ def _starte_agent():
         print(f"Insgesamt ersetzt: {SESSION_STAT.summe()} Eintraege")
         print(f"{FEHLER_ZAEHLER} echte Fehler (siehe {FEHLER_LOG.name})")
         print(f"{FALLBACK_ZAEHLER} Zellen mit Fallback "
-              f"(siehe {FALLBACK_LOG.name} - bitte manuell pruefen)")
+              "(Namen und Firmen koennen im Klartext dastehen)")
         print(f"{FALLBACK_ABSATZ_ZAEHLER} Absaetze mit Fallback "
-              f"(siehe {FALLBACK_LOG.name} - Original unveraendert belassen, bitte manuell pruefen)")
+              "(ORIGINALABSATZ steht unveraendert im Ergebnis)")
+        if FALLBACK_ZAEHLER or FALLBACK_ABSATZ_ZAEHLER:
+            print("ACHTUNG: Diese Stellen von Hand pruefen, bevor du die Ergebnisse weitergibst.")
+        if FALLBACK_LOG.exists():
+            print(f"{FALLBACK_LOG.name} enthaelt KLARTEXT: nach der Pruefung loeschen, "
+                  "nie weitergeben.")
         print("=" * 50)
 
 

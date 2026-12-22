@@ -37,6 +37,8 @@ MODELL_BEIM_START_WAEHLEN = os.getenv("MODELL_BEIM_START_WAEHLEN", "1") not in (
 # Namensmuster, an denen Cloud-Modelle (OpenAI, Anthropic, Google, ...) erkannt
 # werden. Solche Modelle wuerden Daten in die Cloud schicken und werden daher
 # beim Start hart blockiert (siehe agent._ist_cloud_modell / waehle_modell).
+# KEINE GARANTIE: Geprueft wird nur der Name. Ein Cloud-Modell mit unauffaelligem
+# Namen wird nicht erkannt.
 # WICHTIG: Diese Liste muss regelmaessig gepflegt werden - Cloud-Anbieter aendern
 # ihre Namensschemata. Bei falsch-positiven Treffern hier anpassen.
 CLOUD_MODEL_MUSTER = [
@@ -75,7 +77,7 @@ FEHLER_DIR = BASIS_DIR / "fehler"          # beschaedigte / nicht lesbare Dateie
 
 # --- Logging --------------------------------------------------------------
 FEHLER_LOG = BASIS_DIR / "pseudonymisierung_fehler.txt"      # echte technische Fehler
-FALLBACK_LOG = BASIS_DIR / "pseudonymisierung_fallback.txt"  # Halluzinations-Rollbacks (Tabellen)
+FALLBACK_LOG = BASIS_DIR / "pseudonymisierung_fallback.txt"  # Rollbacks (enthaelt KLARTEXT)
 
 # --- Verhalten ------------------------------------------------------------
 POLL_SEKUNDEN = 5              # Intervall, in dem input_docs/ geprueft wird

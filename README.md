@@ -2,30 +2,48 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10+-blue.svg)
-![Lokal · kein Datenleck](https://img.shields.io/badge/Lokal-kein%20Datenleck-brightgreen.svg)
+![Verarbeitung: lokal](https://img.shields.io/badge/Verarbeitung-lokal-brightgreen.svg)
 ![Modi: VOLLTEXT · TABELLE](https://img.shields.io/badge/Modi-VOLLTEXT%20%C2%B7%20TABELLE-lightgrey.svg)
 
 > **Kurz gesagt:** Dieses Tool ersetzt Namen, E-Mail-Adressen, Telefonnummern, Firmen und
-> Adressen in deinen Dokumenten durch Platzhalter wie `[NAME]` – **vollständig lokal auf
-> deinem Rechner**, bevor du sie an eine KI gibst. Unterstützt TXT, DOCX, PDF, XLSX und
+> Adressen in deinen Dokumenten durch Platzhalter wie `[NAME]` – **lokal auf deinem
+> Rechner**, bevor du sie an eine KI gibst. Unterstützt TXT, DOCX, PDF, XLSX und
 > E-Mails. Einrichtung in wenigen Minuten (LM Studio + ein Install-Skript).
 
 Lokales Werkzeug zum Pseudonymisieren von Dokumenten **bevor** sie an externe
 KI-Systeme weitergegeben werden.
 
-Originaldokumente mit Personenbezug werden lokal pseudonymisiert und als
-LLM-sichere Dokumente ausgegeben – **ohne dass persönliche Daten das Gerät
-verlassen**. Das Sprachmodell läuft vollständig lokal über
-[LM Studio](https://lmstudio.ai/).
+Originaldokumente mit Personenbezug werden lokal pseudonymisiert und zur manuellen
+Prüfung ausgegeben. Das Sprachmodell läuft über [LM Studio](https://lmstudio.ai/) auf
+deinem Rechner – vorausgesetzt, dort ist ein lokales Modell geladen.
 
-> ⚠️ **Wichtig:** Dieses Tool ist eine **Vorverarbeitung**. Pseudonymisierte Dokumente
-> müssen vor Weitergabe an Dritte oder externe KI-Systeme **manuell geprüft** werden.
-> Die Genauigkeit liegt bei etwa 90 % – die letzten 10 % sind die kritischen.
-> **Außerdem: LM Studio kann auch Cloud-Modelle einbinden – der Agent blockiert diese
-> automatisch, prüfe aber im Zweifel die Modellauswahl beim Start.**
-> Der Agent verhält sich konservativ: Im Zweifel werden Firmennamen ersetzt. Das gilt auch
-> für öffentliche Institutionen, Studienquellen und Plattformen (z. B. IHK, Bitkom, KfW,
-> LinkedIn). Diese müssen bei Bedarf manuell restauriert werden.
+> ⚠️ **Wichtig – bitte vor der ersten Nutzung lesen**
+>
+> **Jedes Ergebnis muss vor der Weitergabe manuell geprüft werden.** Dieses Tool ist nur
+> eine **Vorverarbeitung**. Die Genauigkeit liegt bei etwa 90 % – die letzten 10 % sind
+> die kritischen.
+>
+> **Diese Stellen bearbeitet der Agent NICHT – sie bleiben im Klartext:**
+> - **Dateiname:** Aus `Angebot_Mustermann.docx` wird `Angebot_Mustermann_pseudonymisiert.docx`.
+> - **Metadaten:** zum Beispiel Autor und Titel in Word und Excel
+> - **Kopf- und Fußzeilen, Kommentare, Fußnoten und Textfelder**
+> - **Links in Word:** Ist eine E-Mail-Adresse oder Webadresse verlinkt, bleiben Linktext
+>   und Linkziel stehen. Word verlinkt solche Adressen oft von selbst.
+> - **Tabellen innerhalb von Tabellenzellen** in Word
+> - **Excel:** Namen der Tabellenblätter, Formeln und als Zahl gespeicherte Werte, zum
+>   Beispiel Telefonnummern ohne Leerzeichen
+> - **Bilder und eingescannte Seiten:** Es gibt keine Texterkennung.
+>
+> **Manchmal bleibt ein ganzer Originalabsatz stehen:** Liefert das Modell zweimal keine
+> brauchbare Antwort, steht der **ORIGINALABSATZ unverändert im Ergebnis**. Der Agent
+> warnt dann deutlich. Siehe [Wenn Originaltext stehen bleibt](#wenn-originaltext-stehen-bleibt).
+>
+> **Die Cloud-Sperre ist keine Garantie:** LM Studio kann auch Cloud-Modelle einbinden.
+> Der Agent erkennt sie nur am Namen. Prüfe selbst, dass ein lokales Modell geladen ist.
+>
+> **Manchmal wird zu viel ersetzt:** Auch öffentliche Institutionen, Studienquellen und
+> Plattformen (z. B. IHK, Bitkom, KfW, LinkedIn) können zu `[FIRMA]` werden. Setze sie bei
+> Bedarf von Hand wieder ein.
 
 ---
 
@@ -33,9 +51,9 @@ verlassen**. Das Sprachmodell läuft vollständig lokal über
 
 Als Transformationsberaterin für KMU verarbeite ich Dokumente, die unter keinen
 Umständen in Cloud-LLMs gelangen dürfen. Statt mich auf Drittanbieter-Versprechen zu
-verlassen, habe ich eine lokale Lösung gebaut: Gemma via LM Studio, kein Datenleck
-möglich. Dieses Repository dokumentiert die Umsetzung und macht den Ansatz für andere
-nutzbar.
+verlassen, habe ich eine lokale Lösung gebaut: Gemma via LM Studio, Verarbeitung auf dem
+eigenen Rechner. Dieses Repository dokumentiert die Umsetzung und macht den Ansatz für
+andere nutzbar.
 
 ---
 
@@ -46,8 +64,9 @@ nutzbar.
   - **VOLLTEXT** – TXT, PDF, einfache DOCX, E-Mails → gesamter Inhalt
   - **TABELLE** – XLSX, Tabellen in DOCX → nur Zellen mit Personenbezug
     (schneller Regex-Vorfilter für E-Mail/Telefon, LLM nur bei mehrdeutigen Zellen)
-- **Vollständig lokal** – keine Cloud, kein Datenleck
-- **Formaterhaltend** – DOCX-Formatierung und XLSX-Formeln/Zahlen bleiben unverändert
+- **Verarbeitung lokal** – mit einem lokalen Modell in LM Studio, ohne Cloud-Dienst
+- **Weitgehend formaterhaltend** – DOCX-Absatzformate und XLSX-Formeln/Zahlen bleiben erhalten;
+  Hervorhebungen einzelner Wörter in Word (z. B. fett) können verloren gehen
 - **Robust** – erkennt in Word/Excel geöffnete (gesperrte) Dateien und versucht es erneut
 
 ---
@@ -110,8 +129,9 @@ pip install -r requirements.txt
 Google) einbinden. Dieser Agent ist ausschließlich für lokale Modelle gedacht. Wenn du
 versehentlich ein Cloud-Modell wählst, verlassen deine Daten den Rechner.
 
-**Schutz im Agenten:** Beim Start prüft der Agent automatisch, ob die in LM Studio
-gemeldeten Modelle lokal sind. Erkannte Cloud-Modelle werden ausgeblendet und nicht zur
+**Hilfe im Agenten – keine Garantie:** Beim Start vergleicht der Agent die Namen der in
+LM Studio gemeldeten Modelle mit bekannten Cloud-Namen. Mehr prüft er nicht: Ein
+Cloud-Modell mit unauffälligem oder neuem Namen erkennt er **nicht**. Erkannte Cloud-Modelle werden ausgeblendet und nicht zur
 Auswahl angeboten. Wenn keine lokalen Modelle gefunden werden, bricht der Agent mit einer
 Fehlermeldung ab.
 
@@ -301,10 +321,17 @@ Zusammenfassung fuer testdokument.docx:
   Telefonnummern: 1
 Original verschoben nach: processed/
 
-Sitzungs-Bilanz:
-  Echte Fehler: 0
-  Zellen mit Fallback: 0
-  Absätze mit Fallback: 0
+^C
+==================================================
+Agent beendet - Sitzungs-Zusammenfassung:
+  Personennamen: 3
+  E-Mail-Adressen: 2
+  Telefonnummern: 1
+Insgesamt ersetzt: 6 Eintraege
+0 echte Fehler (siehe pseudonymisierung_fehler.txt)
+0 Zellen mit Fallback (Namen und Firmen koennen im Klartext dastehen)
+0 Absaetze mit Fallback (ORIGINALABSATZ steht unveraendert im Ergebnis)
+==================================================
 ```
 
 Dann:
@@ -315,7 +342,7 @@ Dann:
 4. Das Original liegt anschließend in **`processed/`** (zur Sicherheit aufbewahrt)
 
 Beenden mit **`Strg + C`** – der Agent zeigt eine Sitzungsbilanz: ersetzte Daten,
-echte Fehler und Zellen mit Fallback (die manuell zu prüfen sind).
+echte Fehler sowie Zellen und Absätze, in denen Originaltext stehen geblieben ist.
 
 ---
 
@@ -359,14 +386,29 @@ echte Fehler und Zellen mit Fallback (die manuell zu prüfen sind).
 
 Behandle die Ergebnisse deshalb weiterhin als möglicherweise personenbezogen.
 
-> **Hinweis:** Pseudonymisierung durch ein Sprachmodell ist sehr zuverlässig, aber nicht
-> garantiert vollständig. Ausgabedokumente vor der Weitergabe stichprobenartig prüfen.
+> **Hinweis:** Ein Sprachmodell übersieht Stellen. Prüfe jedes Ergebnis vollständig, bevor
+> du es weitergibst.
 
-**Halluzinations-Schutz im Tabellen-Modus:** Pro Zelle sind nur die 7 obigen Platzhalter
-erlaubt. Erfindet das Modell ein anderes Token (z. B. `[BERUF]`), wird die Antwort verworfen,
-ein zweiter, strengerer Versuch gestartet und – falls auch der scheitert – die Zelle auf den
-sicheren Regex-Vorfilter zurückgesetzt. Solche Fälle landen in `pseudonymisierung_fallback.txt`
-und werden am Ende als „X Zellen mit Fallback – bitte manuell prüfen" gemeldet.
+### Wenn Originaltext stehen bleibt
+
+Der Agent prüft, ob die Antwort des Modells nur die 7 obigen Platzhalter enthält. Erfindet
+das Modell ein anderes Token (z. B. `[BERUF]`), startet ein zweiter, strengerer Versuch.
+Scheitert auch der, bleibt Originaltext im Ergebnis:
+
+| Wo | Was im Ergebnis steht |
+|----|-----------------------|
+| **Fließtext** | der **ORIGINALABSATZ, komplett unverändert** – mit allen Namen und Daten |
+| **Tabellenzelle** | nur E-Mail-Adressen und Telefonnummern sind ersetzt, **Namen und Firmen können im Klartext dastehen** |
+
+Der Agent warnt direkt nach dem Dokument und noch einmal in der Sitzungsbilanz. **Gib das
+Ergebnis nicht weiter, bevor du diese Stellen von Hand geprüft hast.**
+
+Diese Prüfung findet nur erfundene Platzhalter. Übersieht das Modell einen Namen, gibt es
+**keine Warnung**.
+
+> ⚠️ **`pseudonymisierung_fallback.txt` enthält Klartext.** Dort stehen die betroffenen
+> Originalstellen zum Nachschlagen. Lösche die Datei nach der Prüfung und gib sie nie
+> weiter – auch nicht als Anhang einer Fehlermeldung.
 
 ---
 
@@ -465,9 +507,9 @@ pseudonymisierungs-agent/
 | „LM Studio ist nicht erreichbar" | Server nicht gestartet | LM Studio → Developer → Local Server → Running |
 | „Modell konnte nicht geladen werden" | Modell zu groß für den RAM | kleineres Modell wählen oder Speicher freigeben |
 | Datei wandert nach `fehler/` | Datei beschädigt / nicht lesbar | `pseudonymisierung_fehler.txt` für Details öffnen |
-| „X Zellen mit Fallback" | Modell-Antwort(en) verworfen | `pseudonymisierung_fallback.txt` öffnen, betroffene Zellen manuell prüfen |
+| „ACHTUNG: … enthaelt noch Originaltext" oder „X Zellen/Absaetze mit Fallback" | Modell-Antworten zweimal verworfen, Originaltext steht im Ergebnis | Stellen aus `pseudonymisierung_fallback.txt` im Ergebnis von Hand prüfen, danach die Datei löschen (Klartext) |
 | „Datei gesperrt" | Datei noch in Word/Excel offen | Datei schließen – Agent versucht es nach 30 s erneut |
-| Klartext im Ausgabedokument | Modell hat eine Stelle übersehen | Ausgabe prüfen, Datei ggf. erneut einlegen |
+| Klartext im Ausgabedokument | Modell hat eine Stelle übersehen oder der Agent bearbeitet sie nicht (siehe „Wichtig“ ganz oben) | Stelle von Hand ersetzen |
 
 ---
 

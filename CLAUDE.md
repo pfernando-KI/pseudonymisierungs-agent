@@ -6,8 +6,9 @@ Kurzkontext fuer KI-Assistenten (z. B. Claude Code), die in diesem Repository ar
 
 Lokaler Pseudonymisierungs-Agent: pseudonymisiert beliebige Dokumente (Volltexte,
 Tabellen, E-Mails), bevor sie an externe KI-Systeme weitergegeben werden. Die
-Verarbeitung laeuft vollstaendig lokal ueber LM Studio – es verlassen keine
-personenbezogenen Daten das Geraet.
+Verarbeitung laeuft lokal ueber LM Studio, sofern dort ein lokales Modell geladen
+ist und `LM_STUDIO_URL` auf diesen Rechner zeigt. Die Cloud-Sperre prueft nur
+Modellnamen und ist keine Garantie.
 
 ## Technischer Stack
 
@@ -40,6 +41,8 @@ personenbezogenen Daten das Geraet.
 - Alle Einstellungen ausschliesslich in `config.py` aendern, nicht in `agent.py`.
 - Deutschsprachige Bezeichner, Kommentare und Ausgaben.
 - Vor Aenderungen an der Logik: `python3 test_offline.py` muss gruen bleiben.
+- `pseudonymisierung_fallback.txt` enthaelt Klartext: nicht oeffnen, nicht zitieren,
+  nie einchecken.
 - Keine echten/personenbezogenen Testdaten einchecken – nur Mock-Daten wie in
   `test_offline.py`.
 

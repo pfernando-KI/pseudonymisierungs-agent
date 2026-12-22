@@ -285,6 +285,32 @@ def test_volltext_guard_fallback():
     pruefe("unveraendert belassen" in log, "Hinweis 'Volltext-Absatz unveraendert belassen' geloggt")
 
 
+def test_fallback_warnung(arbeit):
+    print("\n# Fallback: deutliche Warnung beim Dokument")
+
+    def verarbeite(name, text):
+        quelle = arbeit / "input" / name
+        quelle.write_text(text, encoding="utf-8")
+        puffer = io.StringIO()
+        with contextlib.redirect_stdout(puffer):
+            agent.verarbeite_datei(quelle)
+        return puffer.getvalue()
+
+    ausgabe = verarbeite("fallback.txt", "Hallo Max Mustermann\n\nAbsatz Fallback")
+    pruefe("ACHTUNG" in ausgabe and "1 x ORIGINALABSATZ" in ausgabe,
+           "Warnung nennt den stehen gebliebenen ORIGINALABSATZ")
+    pruefe("KLARTEXT" in ausgabe, "Warnung: Fallback-Datei enthaelt Klartext")
+    pruefe("Tabellenzelle" not in ausgabe, "keine Zellen-Warnung ohne Zellen-Fallback")
+    ausgabe = verarbeite("sauber.txt", "Hallo Max Mustermann")
+    pruefe("ACHTUNG" not in ausgabe, "naechstes Dokument ohne Fallback: keine Warnung")
+
+    puffer = io.StringIO()
+    with contextlib.redirect_stdout(puffer):
+        agent._warne_fallback("x.xlsx", 0, 2)
+    pruefe("2 x Tabellenzelle" in puffer.getvalue() and "ORIGINALABSATZ" not in puffer.getvalue(),
+           "Zellen-Fallback: Warnung, dass Namen stehen bleiben koennen")
+
+
 def test_volltext_guard_retry_exception():
     print("\n# Volltext-Guard: 2. Versuch wirft Exception -> Original unveraendert")
     stat = agent.Statistik()
@@ -570,6 +596,8 @@ def test_logs_im_ablauf(arbeit):
     pruefe(vorher[:1] == [False], "beim Start geloescht")
     pruefe(vorher[1:] == [False, False], "nach jedem Dokument geloescht, auch nach einem Fehler")
     pruefe(not log.exists(), "beim Beenden geloescht")
+    pruefe("ORIGINALABSATZ" in ausgabe and "nach der Pruefung loeschen" in ausgabe,
+           "Bilanz warnt vor Originaltext und vor der Klartext-Datei")
     hinweis = ausgabe.find("auch Logs anderer LM-Studio-Nutzung")
     pruefe(0 <= hinweis < ausgabe.find("LM-Studio-Logs geloescht:"),
            "Hinweis erscheint VOR dem ersten Loeschen")
@@ -632,6 +660,7 @@ def main():
     test_guard_retry_exception()
     test_volltext_guard_retry()
     test_volltext_guard_fallback()
+    test_fallback_warnung(arbeit)
     test_volltext_guard_retry_exception()
     test_cloud_modell_erkennung()
     test_modellauswahl_im_terminal()

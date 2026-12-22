@@ -12,9 +12,26 @@ bevor Sie diese an eine KI weitergeben. Namen, E-Mail-Adressen, Telefonnummern,
 Firmen und Adressen werden durch neutrale Platzhalter ersetzt – zum Beispiel
 `[NAME]` oder `[EMAIL]`.
 
-Das Besondere: **Alles läuft lokal auf Ihrem Computer.** Es werden keine Daten
-ins Internet geschickt. Das KI-Modell, das die Pseudonymisierung übernimmt, läuft
-über ein kostenloses Programm namens **LM Studio** direkt auf Ihrem Gerät.
+Das Besondere: **Die Verarbeitung läuft lokal auf Ihrem Computer.** Das KI-Modell läuft
+über ein kostenloses Programm namens **LM Studio** direkt auf Ihrem Gerät – vorausgesetzt,
+Sie laden dort ein lokales Modell (siehe Schritt 1).
+
+> **Wichtig:** Das Programm ist eine Hilfe, keine Garantie. **Prüfen Sie jedes Ergebnis
+> vollständig**, bevor Sie es weitergeben.
+
+## Was das Programm NICHT bearbeitet
+
+Diese Stellen bleiben im Klartext. Prüfen und ändern Sie sie selbst:
+
+- den **Dateinamen** (aus `Angebot_Mustermann.docx` wird
+  `Angebot_Mustermann_pseudonymisiert.docx`)
+- **Metadaten** wie Autor und Titel des Dokuments
+- **Kopf- und Fußzeilen, Kommentare, Fußnoten und Textfelder**
+- **Links in Word**, zum Beispiel verlinkte E-Mail-Adressen
+- **Tabellen innerhalb von Tabellenzellen** in Word
+- in Excel: **Namen der Tabellenblätter**, Formeln und als Zahl gespeicherte
+  Telefonnummern
+- **Bilder und eingescannte Seiten**
 
 ```{=typst}
 #pagebreak()
@@ -43,18 +60,20 @@ ins Internet geschickt. Das KI-Modell, das die Pseudonymisierung übernimmt, lä
 2. Laden Sie das Modell herunter (einmalig, kann einige Minuten dauern)
 3. Wählen Sie das Modell oben im Fenster aus und laden Sie es
 
-## Nur lokale Modelle – automatischer Schutz
+## Nur lokale Modelle verwenden
 
 LM Studio kann auch **Cloud-Modelle** einbinden – zum Beispiel ChatGPT (OpenAI),
 Claude (Anthropic) oder Gemini (Google). Solche Modelle schicken Ihre Daten **ins
 Internet**. Das widerspricht dem ganzen Zweck dieses Programms.
 
-**Sie müssen sich darum nicht selbst kümmern:** Der Agent erkennt Cloud-Modelle
-automatisch, blendet sie in der Auswahl aus und bietet Ihnen nur lokale Modelle an.
-Findet er gar kein lokales Modell, **stoppt** er mit einer klaren Meldung, statt
-versehentlich Daten in die Cloud zu schicken.
+Der Agent hilft Ihnen dabei: Er blendet Modelle aus, deren **Name** nach einem
+Cloud-Modell aussieht. Findet er kein anderes Modell, stoppt er.
 
-**Ihre Empfehlung beim Laden in LM Studio:**
+> **Das ist keine Garantie.** Der Agent prüft nur den Namen. Ein Cloud-Modell mit
+> unauffälligem Namen erkennt er nicht. Achten Sie deshalb selbst darauf, dass nur
+> lokale Modelle geladen sind.
+
+**Unsere Empfehlung:**
 
 - Nur Modelle laden, die als lokale Dateien (GGUF) auf Ihrem Computer liegen
 - Keine Verbindungen zu OpenAI, Anthropic, Google o. ä. aktivieren
@@ -133,8 +152,8 @@ Drücken Sie einfach **Enter** für das vorgeschlagene Modell, oder tippen Sie d
 eines anderen Modells. Wählen Sie ein Modell, das zu Ihrem Arbeitsspeicher passt –
 größere Modelle brauchen mehr RAM.
 
-> **Hinweis:** In dieser Liste erscheinen nur lokale Modelle. Erkannte Cloud-Modelle
-> werden automatisch ausgeblendet (siehe „Nur lokale Modelle – automatischer Schutz").
+> **Hinweis:** Modelle mit bekannten Cloud-Namen werden ausgeblendet. Prüfen Sie trotzdem,
+> dass Sie ein lokales Modell wählen (siehe „Nur lokale Modelle verwenden").
 
 Danach erscheint:
 
@@ -196,9 +215,9 @@ nach jedem Dokument und beim Beenden.
 
 # Wichtiger Hinweis zur Sorgfalt
 
-Die KI arbeitet sehr zuverlässig, aber nicht zu 100 % garantiert fehlerfrei.
-**Prüfen Sie jedes pseudonymisierte Dokument kurz**, bevor Sie es weitergeben –
-besonders bei sensiblen Inhalten.
+Die KI übersieht manchmal Stellen – **ohne Warnung**. **Prüfen Sie jedes pseudonymisierte
+Dokument vollständig**, bevor Sie es weitergeben. Denken Sie auch an die Stellen, die das
+Programm nicht bearbeitet (siehe erster Abschnitt).
 
 Der Agent ist absichtlich **vorsichtig**: Im Zweifel ersetzt er einen Namen lieber, als
 ihn zu übersehen. Deshalb werden manchmal auch **öffentliche Stellen, Studienquellen oder
@@ -217,18 +236,26 @@ einen falschen Platzhalter (z. B. `[BERUF]`) oder ersetzt etwas, das gar nicht p
 ist – etwa eine Abteilung wie „Vertrieb" oder eine Spalte wie „Jahr 1".
 
 In so einem Fall **versucht es der Agent automatisch ein zweites Mal**, mit einer
-strengeren Anweisung an die KI. Klappt auch das nicht, lässt der Agent die betroffene
-Stelle lieber **unverändert im Original** stehen – und merkt sie sich in der Datei
-**`pseudonymisierung_fallback.txt`**.
+strengeren Anweisung an die KI. Klappt auch das nicht, bleibt **Originaltext im
+Ergebnis** stehen:
 
-Am Ende eines Laufs zeigt der Agent drei Zahlen:
+- **Im Fließtext:** Der **ORIGINALABSATZ steht komplett unverändert im Ergebnis** – mit
+  allen Namen und Daten.
+- **In Tabellen:** Nur E-Mail-Adressen und Telefonnummern sind ersetzt. Namen und Firmen
+  können noch im Klartext dastehen.
 
-- wie viele **echte Fehler** auftraten,
-- wie viele **Tabellenzellen** auf das Original zurückgesetzt wurden,
-- wie viele **Absätze** auf das Original zurückgesetzt wurden.
+Der Agent zeigt dann direkt nach dem Dokument einen Kasten mit **„ACHTUNG"** und nennt die
+Anzahl am Ende noch einmal.
 
-> **Wichtig:** Genau diese zurückgesetzten Stellen sollten Sie anschließend **von Hand
-> prüfen** – dort konnte die KI nicht sicher pseudonymisieren.
+> **Wichtig:** Geben Sie das Ergebnis **nicht weiter**, bevor Sie diese Stellen von Hand
+> geprüft und korrigiert haben.
+
+## Die Datei mit den Originalstellen
+
+Welche Stellen betroffen sind, steht in der Datei **`pseudonymisierung_fallback.txt`**.
+
+> **Achtung:** Diese Datei enthält **Klartext**, also echte Namen und Daten. **Löschen Sie
+> sie nach der Prüfung und geben Sie sie nie weiter.**
 
 # Hilfe bei Problemen
 
@@ -237,7 +264,7 @@ Am Ende eines Laufs zeigt der Agent drei Zahlen:
 | „LM Studio ist nicht erreichbar" | Server in LM Studio auf „Running" stellen |
 | „Keine lokalen Modelle gefunden" | In LM Studio ein lokales (GGUF-)Modell laden, kein Cloud-Modell |
 | Datei landet im Ordner `fehler/` | Datei ist beschädigt – Original prüfen |
-| „X Zellen/Absätze mit Fallback" | `pseudonymisierung_fallback.txt` öffnen, diese Stellen von Hand prüfen |
+| „ACHTUNG: … enthaelt noch Originaltext" | Stellen aus `pseudonymisierung_fallback.txt` von Hand prüfen, danach die Datei löschen |
 | Öffentliche Institution/Quelle als `[FIRMA]` ersetzt | So gewollt (Vorsicht) – Namen bei Bedarf manuell wieder einsetzen |
 | „Datei gesperrt" | Dokument noch in Word/Excel offen – schließen |
-| Klartext noch im Ergebnis | Dokument erneut in `input_docs/` legen |
+| Klartext noch im Ergebnis | Stelle von Hand ersetzen |
