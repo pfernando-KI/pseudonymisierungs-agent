@@ -334,7 +334,7 @@ Agent beendet - Sitzungs-Zusammenfassung:
   Telefonnummern: 1
 Insgesamt ersetzt: 6 Eintraege
 0 echte Fehler (siehe pseudonymisierung_fehler.txt)
-0 Zellen mit Fallback (Namen und Firmen koennen im Klartext dastehen)
+0 Zellen/E-Mail-Kopfzeilen mit Fallback (Namen und Firmen koennen im Klartext dastehen)
 0 Absaetze mit Fallback (ORIGINALABSATZ steht unveraendert im Ergebnis)
 ==================================================
 ```
@@ -347,7 +347,7 @@ Dann:
 4. Das Original liegt anschließend in **`processed/`** (zur Sicherheit aufbewahrt)
 
 Beenden mit **`Strg + C`** – der Agent zeigt eine Sitzungsbilanz: ersetzte Daten,
-echte Fehler sowie Zellen und Absätze, in denen Originaltext stehen geblieben ist.
+echte Fehler sowie Zellen, E-Mail-Kopfzeilen und Absätze, in denen Originaltext stehen geblieben ist.
 
 ---
 
@@ -403,7 +403,7 @@ Scheitert auch der, bleibt Originaltext im Ergebnis:
 | Wo | Was im Ergebnis steht |
 |----|-----------------------|
 | **Fließtext** | der **ORIGINALABSATZ, komplett unverändert** – mit allen Namen und Daten |
-| **Tabellenzelle** | nur E-Mail-Adressen und Telefonnummern sind ersetzt, **Namen und Firmen können im Klartext dastehen** |
+| **Tabellenzelle, E-Mail-Kopfzeile** (Von, An, Cc, Betreff) | nur E-Mail-Adressen und Telefonnummern sind ersetzt, **Namen und Firmen können im Klartext dastehen** |
 
 Der Agent warnt direkt nach dem Dokument und noch einmal in der Sitzungsbilanz. **Gib das
 Ergebnis nicht weiter, bevor du diese Stellen von Hand geprüft hast.**
@@ -512,7 +512,7 @@ pseudonymisierungs-agent/
 | „LM Studio ist nicht erreichbar" | Server nicht gestartet | LM Studio → Developer → Local Server → Running |
 | „Modell konnte nicht geladen werden" | Modell zu groß für den RAM | kleineres Modell wählen oder Speicher freigeben |
 | Datei wandert nach `fehler/` | Datei beschädigt / nicht lesbar | `pseudonymisierung_fehler.txt` für Details öffnen |
-| „ACHTUNG: … enthaelt noch Originaltext" oder „X Zellen/Absaetze mit Fallback" | Modell-Antworten zweimal verworfen, Originaltext steht im Ergebnis | Stellen aus `pseudonymisierung_fallback.txt` im Ergebnis von Hand prüfen, danach die Datei löschen (Klartext) |
+| „ACHTUNG: … enthaelt noch Originaltext" oder „X Zellen/E-Mail-Kopfzeilen/Absaetze mit Fallback" | Modell-Antworten zweimal verworfen, Originaltext steht im Ergebnis | Stellen aus `pseudonymisierung_fallback.txt` im Ergebnis von Hand prüfen, danach die Datei löschen (Klartext) |
 | „Datei gesperrt" | Datei noch in Word/Excel offen | Datei schließen – Agent versucht es nach 30 s erneut |
 | Klartext im Ausgabedokument | Modell hat eine Stelle übersehen oder der Agent bearbeitet sie nicht (siehe „Wichtig“ ganz oben) | Stelle von Hand ersetzen |
 

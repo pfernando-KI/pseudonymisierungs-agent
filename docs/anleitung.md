@@ -199,7 +199,7 @@ Das Fenster bleibt offen. Der Agent wartet jetzt auf Dokumente.
 
 Drücken Sie im Fenster **`Strg + C`** (macOS: `Ctrl + C`).
 Der Agent zeigt zum Abschluss eine Bilanz: wie viele Daten er ersetzt hat sowie drei
-Kontrollzeilen – echte Fehler, Zellen mit Fallback und Absätze mit Fallback (siehe
+Kontrollzeilen – echte Fehler, Zellen und E-Mail-Kopfzeilen mit Fallback und Absätze mit Fallback (siehe
 Abschnitt „Selbstkontrolle des Agenten").
 
 # Der Agent löscht die Protokolle von LM Studio
@@ -240,7 +240,7 @@ Ergebnis** stehen:
 
 - **Im Fließtext:** Der **ORIGINALABSATZ steht komplett unverändert im Ergebnis** – mit
   allen Namen und Daten.
-- **In Tabellen:** Nur E-Mail-Adressen und Telefonnummern sind ersetzt. Namen und Firmen
+- **In Tabellen und E-Mail-Kopfzeilen** (Von, An, Cc, Betreff): Nur E-Mail-Adressen und Telefonnummern sind ersetzt. Namen und Firmen
   können noch im Klartext dastehen.
 
 Der Agent zeigt dann direkt nach dem Dokument einen Kasten mit **„ACHTUNG"** und nennt die

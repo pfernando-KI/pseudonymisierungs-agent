@@ -54,6 +54,10 @@ class _Completions:
         if zelle == "Steuerberater":
             # beide Versuche erfinden ein Token -> Fallback
             return _Resp("[ROHGEWINN]" if strikt else "[BERUF]")
+        if zelle.startswith("Kopfzeilenfallback"):
+            return _Resp("[ROHGEWINN]" if strikt else "[BERUF]")
+        if zelle == "Kopfzeilenretry":
+            return _Resp("[NAME]" if strikt else "[BERUF]")
         if zelle == "Krankenkasse":
             # 2. Versuch wirft eine Exception -> Fallback
             if strikt:
@@ -377,6 +381,49 @@ def test_eml(arbeit):
     pruefe("[NAME]" in inhalt and "[EMAIL]" in inhalt, "Absender/Empfaenger pseudonymisiert")
     pruefe("[FIRMA]" in inhalt, "Firma im Body pseudonymisiert")
     pruefe("max@test.de" not in inhalt, "Klartext-Adresse nicht mehr im Output")
+
+
+def test_eml_kopfzeilen(arbeit):
+    print("\n# EML-Kopfzeilen: Vorfilter, Guard und Warnung wie bei Tabellenzellen")
+    quelle = arbeit / "input" / "kopf.eml"
+    quelle.write_text(
+        "From: Kopfzeilenretry\n"
+        "To: quirinius@zappelmeyer.example\n"
+        "Cc: Kopfzeilenfallback Zappelmeyer <quirinius@zappelmeyer.example>\n"
+        "Subject: Kopfzeilenfallback Rueckruf 030 555012345\n"
+        "\n"
+        "Hallo Max Mustermann\n",
+        encoding="utf-8",
+    )
+    an_modell = []
+    original = _Completions.create
+
+    def mitschreiben(model, messages, temperature):
+        an_modell.append(messages[0]["content"].split("Text:\n", 1)[1])
+        return original(model, messages, temperature)
+
+    puffer = io.StringIO()
+    _Completions.create = staticmethod(mitschreiben)
+    try:
+        with contextlib.redirect_stdout(puffer):
+            agent.verarbeite_datei(quelle)
+    finally:
+        _Completions.create = staticmethod(original)
+    zeilen = lese(arbeit / "output" / "kopf_pseudonymisiert.txt").splitlines()
+    pruefe(zeilen[0] == "Von: [NAME]", "Von: erfundener Platzhalter verworfen, 2. Versuch gilt")
+    pruefe(zeilen[1] == "An: [EMAIL]", "An: reine Adresse per Vorfilter ersetzt")
+    pruefe(zeilen[2] == "Cc: Kopfzeilenfallback Zappelmeyer <[EMAIL]>",
+           "Cc-Fallback: Adresse trotzdem ersetzt, Rest bleibt")
+    pruefe(zeilen[3] == "Betreff: Kopfzeilenfallback Rueckruf [TELEFON]",
+           "Betreff-Fallback: Telefonnummer trotzdem ersetzt")
+    pruefe(not any("quirinius@" in t or "555012345" in t for t in an_modell),
+           "Vorfilter laeuft vor dem Modell")
+    ausgabe = puffer.getvalue()
+    pruefe("ACHTUNG" in ausgabe and "2 x E-Mail-Kopfzeile" in ausgabe
+           and "Tabellenzelle" not in ausgabe, "Warnung nennt 2 E-Mail-Kopfzeilen")
+    log = lese(agent.FALLBACK_LOG)
+    pruefe("E-Mail-Kopfzeile 'Cc'" in log and "E-Mail-Kopfzeile 'Betreff'" in log,
+           "Fallback-Datei nennt die betroffenen Kopfzeilen")
 
 
 def test_beschaedigt(arbeit):
@@ -818,6 +865,7 @@ def main():
     test_xlsx(arbeit)
     test_xlsx_links(arbeit)
     test_eml(arbeit)
+    test_eml_kopfzeilen(arbeit)
     test_beschaedigt(arbeit)
     test_guard_retry()
     test_guard_fallback()

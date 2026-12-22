@@ -63,7 +63,7 @@ ERLAUBTE_PLATZHALTER = set(PLATZHALTER)
 RE_TOKEN = re.compile(r"\[[A-ZÄÖÜ_]+\]")
 
 # Session-Zaehler fuer die Abschluss-Zusammenfassung.
-FALLBACK_ZAEHLER = 0          # Zellen, die nach 2 Versuchen auf den Vorfilter zurueckgesetzt wurden
+FALLBACK_ZAEHLER = 0          # Zellen/E-Mail-Kopfzeilen, die nach 2 Versuchen auf den Vorfilter zurueckgesetzt wurden
 FALLBACK_ABSATZ_ZAEHLER = 0   # Volltext-Absaetze, die nach 2 Versuchen unveraendert blieben
 FEHLER_ZAEHLER = 0            # echte technische Fehler (Datei gesperrt, Format defekt, ...)
 
@@ -207,8 +207,8 @@ def _ohne_platzhalter(text):
     return rest
 
 
-def _anonymisiere_zelle(text, stat):
-    """Pseudonymisiert eine einzelne Tabellen-/XLSX-Zelle.
+def _anonymisiere_zelle(text, stat, art="Zelle"):
+    """Pseudonymisiert eine Tabellen-/XLSX-Zelle oder eine E-Mail-Kopfzeile (siehe 'art').
 
     Strategie: Regex-Vorfilter fuer E-Mail/Telefon, danach LLM nur, wenn noch
     mehrdeutiger Text (moeglicher Name/Firma/Adresse) uebrig ist.
@@ -250,11 +250,11 @@ def _anonymisiere_zelle(text, stat):
                 stat.zaehle(antwort2)
             return antwort2
         # Guard verwirft auch 2. Versuch -> Fallback
-        log_fallback(text, antwort1, antwort2, None)
+        log_fallback(text, antwort1, antwort2, None, f"{art} auf Vorfilter zurueckgesetzt")
     except LLMNichtErreichbar:
         raise
     except Exception as e:  # noqa: BLE001 - 2. Versuch mit Exception -> Fallback
-        log_fallback(text, antwort1, None, e)
+        log_fallback(text, antwort1, None, e, f"{art} auf Vorfilter zurueckgesetzt")
 
     FALLBACK_ZAEHLER += 1
     if stat is not None and treffer:
@@ -606,7 +606,8 @@ def _verarbeite_email(pfad, output, stat, suffix):
     kopf, koerper = _lese_eml(pfad) if suffix == ".eml" else _lese_msg(pfad)
     print(f"  Header + {len(koerper)} Zeichen Body")
     anon_kopf = {
-        feld: (anonymisiere_text(wert, PROMPT_ANTWORT, stat) if wert.strip() else "")
+        feld: (_anonymisiere_zelle(wert.strip(), stat, f"E-Mail-Kopfzeile '{feld}'")
+               if wert.strip() else "")
         for feld, wert in kopf.items()
     }
     anon_body = _anonymisiere_volltext(koerper, stat)
@@ -624,7 +625,7 @@ _HANDLER = {
 }
 
 
-def _warne_fallback(ausgabe_name, absaetze, zellen):
+def _warne_fallback(ausgabe_name, absaetze, zellen, stelle="Tabellenzelle"):
     """Warnt deutlich, wenn im Ergebnis Originaltext stehen geblieben ist."""
     if not absaetze and not zellen:
         return
@@ -634,7 +635,7 @@ def _warne_fallback(ausgabe_name, absaetze, zellen):
         print(f"  {absaetze} x ORIGINALABSATZ steht UNVERAENDERT im Ergebnis - mit allen")
         print("  Namen und Daten, die darin vorkommen, auch verlinkten Adressen.")
     if zellen:
-        print(f"  {zellen} x Tabellenzelle: nur E-Mail/Telefon ersetzt, Namen und Firmen")
+        print(f"  {zellen} x {stelle}: nur E-Mail/Telefon ersetzt, Namen und Firmen")
         print("  koennen noch im Klartext dastehen.")
     print("  NICHT weitergeben, bevor diese Stellen von Hand geprueft sind.")
     print(f"  Die Stellen stehen in {FALLBACK_LOG.name} (enthaelt KLARTEXT).")
@@ -669,7 +670,8 @@ def verarbeite_datei(pfad):
     shutil.move(str(pfad), str(PROCESSED_DIR / pfad.name))
     print("Original verschoben nach: processed/")
     _warne_fallback(output.name, FALLBACK_ABSATZ_ZAEHLER - absaetze_vorher,
-                    FALLBACK_ZAEHLER - zellen_vorher)
+                    FALLBACK_ZAEHLER - zellen_vorher,
+                    "E-Mail-Kopfzeile" if suffix in (".eml", ".msg") else "Tabellenzelle")
 
 
 # --- Fehlerbehandlung ----------------------------------------------------
@@ -711,8 +713,8 @@ def log_fallback(zelle, modellantwort_versuch1, modellantwort_versuch2,
                  exception_falls_vorhanden, hinweis="Zelle auf Vorfilter zurueckgesetzt"):
     """Protokolliert einen Halluzinations-Rollback in pseudonymisierung_fallback.txt.
 
-    Wird gerufen, wenn beide LLM-Versuche fuer eine Tabellenzelle bzw. einen
-    Volltext-Absatz verworfen wurden (erfundene Tokens) oder eine Exception warfen.
+    Wird gerufen, wenn beide LLM-Versuche fuer eine Tabellenzelle, eine E-Mail-Kopfzeile
+    bzw. einen Volltext-Absatz verworfen wurden (erfundene Tokens) oder eine Exception warfen.
     Der Inhalt wurde zurueckgesetzt (Zelle -> Vorfilter, Absatz -> Original) und sollte
     manuell geprueft werden. 'hinweis' beschreibt die Art des Rollbacks.
     """
@@ -1016,7 +1018,7 @@ def _starte_agent():
         print(SESSION_STAT.bericht())
         print(f"Insgesamt ersetzt: {SESSION_STAT.summe()} Eintraege")
         print(f"{FEHLER_ZAEHLER} echte Fehler (siehe {FEHLER_LOG.name})")
-        print(f"{FALLBACK_ZAEHLER} Zellen mit Fallback "
+        print(f"{FALLBACK_ZAEHLER} Zellen/E-Mail-Kopfzeilen mit Fallback "
               "(Namen und Firmen koennen im Klartext dastehen)")
         print(f"{FALLBACK_ABSATZ_ZAEHLER} Absaetze mit Fallback "
               "(ORIGINALABSATZ steht unveraendert im Ergebnis)")

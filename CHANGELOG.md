@@ -34,6 +34,9 @@ enthalten. Lösche sie von Hand.
 - **Links in Excel:** Hinter verlinkten Zellen blieb das Linkziel stehen, zum Beispiel die
   volle E-Mail-Adresse. Es wird jetzt entfernt. `HYPERLINK`-Formeln bleiben unverändert.
   **Prüfe auch Excel-Dateien aus v1.0.0 noch einmal.**
+- **E-Mail-Kopfzeilen** (Von, An, Cc, Betreff) wurden ohne Prüfung vom Modell übernommen.
+  Sie laufen jetzt wie Tabellenzellen: E-Mail-Adressen und Telefonnummern werden vorab
+  ersetzt, erfundene Platzhalter verworfen, und bei Originaltext erscheint die Warnung.
 - `test_offline.py` wartet im Terminal nicht mehr unsichtbar auf eine Eingabe.
 
 ### Geändert

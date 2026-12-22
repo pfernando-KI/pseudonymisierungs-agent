@@ -35,6 +35,7 @@ Modellnamen und ist keine Garantie.
 - **VOLLTEXT** – TXT, PDF, einfache DOCX, E-Mails → gesamter Inhalt
 - **TABELLE** – XLSX, Tabellen in DOCX → nur Zellen mit Personenbezug
   (Regex-Vorfilter fuer E-Mail/Telefon, LLM nur fuer mehrdeutige Zellen)
+- E-Mail-Kopfzeilen (Von, An, Cc, Betreff) laufen wie Tabellenzellen.
 
 ## Konventionen
 
