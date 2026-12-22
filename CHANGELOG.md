@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen an diesem Projekt stehen in dieser Datei.
 
-## v1.1.0 – unveröffentlicht
+## v1.1.0 – 2026-12-22
 
 ### Umbenannt
 
