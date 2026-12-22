@@ -4,7 +4,7 @@ Kurzkontext fuer KI-Assistenten (z. B. Claude Code), die in diesem Repository ar
 
 ## Zweck
 
-Lokaler Anonymisierungs-Agent: pseudonymisiert beliebige Dokumente (Volltexte,
+Lokaler Pseudonymisierungs-Agent: pseudonymisiert beliebige Dokumente (Volltexte,
 Tabellen, E-Mails), bevor sie an externe KI-Systeme weitergegeben werden. Die
 Verarbeitung laeuft vollstaendig lokal ueber LM Studio – es verlassen keine
 personenbezogenen Daten das Geraet.
@@ -20,7 +20,7 @@ personenbezogenen Daten das Geraet.
 ```
 .
 ├── input_docs/      → Originaldokumente hier ablegen (gitignored)
-├── output_docs/     → anonymisierte Ergebnisse hier abholen (gitignored)
+├── output_docs/     → pseudonymisierte Ergebnisse hier abholen (gitignored)
 ├── processed/       → Originale nach erfolgreicher Verarbeitung (gitignored)
 ├── fehler/          → beschaedigte / nicht lesbare Dateien (gitignored)
 ├── agent.py         → Hauptagent (Verarbeitungsschleife, Format-Handler)

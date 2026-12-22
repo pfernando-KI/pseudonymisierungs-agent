@@ -15,8 +15,9 @@ input_docs/*
 output_docs/*
 processed/*
 fehler/*
-anonymisierung_fehler.txt
-anonymisierung_fallback.txt
+# Logs enthalten Klartext. Alte Namen (bis v1.0.0) bleiben ausgeschlossen.
+anonymisierung_*.txt
+pseudonymisierung_*.txt
 
 # Leere Arbeitsordner aber erhalten
 !input_docs/.gitkeep

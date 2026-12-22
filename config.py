@@ -1,4 +1,4 @@
-"""Zentrale Konfiguration des Anonymisierungs-Agenten.
+"""Zentrale Konfiguration des Pseudonymisierungs-Agenten.
 
 Alle Einstellungen an einem Ort. Anpassungen nur hier vornehmen,
 nicht in agent.py.
@@ -28,7 +28,7 @@ LM_STUDIO_URL = os.getenv("LM_STUDIO_URL", "http://localhost:1234/v1")
 # eines der in LM Studio verfuegbaren Modelle gewaehlt werden; Enter nimmt diesen Wert.
 MODEL = os.getenv("MODEL", "google/gemma-3-4b")
 API_KEY = "lm-studio"          # LM Studio ignoriert den Wert, muss aber gesetzt sein
-TEMPERATURE = 0.1              # niedrig = moeglichst deterministische Anonymisierung
+TEMPERATURE = 0.1              # niedrig = moeglichst deterministische Pseudonymisierung
 
 # Beim Start ein Modell aus der LM-Studio-Liste waehlen lassen (interaktiv).
 # Auf False setzen, um immer fest MODEL zu verwenden (z.B. headless/Server).
@@ -49,19 +49,19 @@ CLOUD_MODEL_MUSTER = [
 # --- Verzeichnisse --------------------------------------------------------
 BASIS_DIR = Path(__file__).resolve().parent
 INPUT_DIR = BASIS_DIR / "input_docs"       # Originaldokumente (rote Rohdaten)
-OUTPUT_DIR = BASIS_DIR / "output_docs"     # anonymisierte Ergebnisse (gruen)
+OUTPUT_DIR = BASIS_DIR / "output_docs"     # pseudonymisierte Ergebnisse (gruen)
 PROCESSED_DIR = BASIS_DIR / "processed"    # Originale nach erfolgreicher Verarbeitung
 FEHLER_DIR = BASIS_DIR / "fehler"          # beschaedigte / nicht lesbare Dateien
 
 # --- Logging --------------------------------------------------------------
-FEHLER_LOG = BASIS_DIR / "anonymisierung_fehler.txt"      # echte technische Fehler
-FALLBACK_LOG = BASIS_DIR / "anonymisierung_fallback.txt"  # Halluzinations-Rollbacks (Tabellen)
+FEHLER_LOG = BASIS_DIR / "pseudonymisierung_fehler.txt"      # echte technische Fehler
+FALLBACK_LOG = BASIS_DIR / "pseudonymisierung_fallback.txt"  # Halluzinations-Rollbacks (Tabellen)
 
 # --- Verhalten ------------------------------------------------------------
 POLL_SEKUNDEN = 5              # Intervall, in dem input_docs/ geprueft wird
 RETRY_SEKUNDEN = 30           # Wartezeit fuer gesperrte (z.B. in Word offene) Dateien
 
-# --- Anonymisierungsregeln -----------------------------------------------
+# --- Pseudonymisierungsregeln -----------------------------------------------
 # Platzhalter, die ersetzt UND in der Endzusammenfassung gezaehlt werden.
 # Token -> Klartextbezeichnung fuer den Bericht.
 PLATZHALTER = {
@@ -78,10 +78,10 @@ PLATZHALTER = {
 UNTERSTUETZTE_FORMATE = {".txt", ".pdf", ".docx", ".xlsx", ".eml", ".msg"}
 
 # --- Prompts --------------------------------------------------------------
-# Alle Prompts an einem Ort. Anpassungen der Anonymisierungs-Anweisungen nur hier.
+# Alle Prompts an einem Ort. Anpassungen der Pseudonymisierungs-Anweisungen nur hier.
 
-# VOLLTEXT-Modus: gesamten Text anonymisieren.
-PROMPT_VOLLTEXT = """Du bist ein Datenschutz-Assistent. Anonymisiere den folgenden Text vollstaendig.
+# VOLLTEXT-Modus: gesamten Text pseudonymisieren.
+PROMPT_VOLLTEXT = """Du bist ein Datenschutz-Assistent. Pseudonymisiere den folgenden Text vollstaendig.
 
 Ersetze:
 - Namen von Personen -> [NAME]
@@ -95,13 +95,13 @@ Ersetze:
 Erfinde KEINE neuen Saetze. Fuege KEINE Erklaerungen, Beispiele oder Kontaktbloecke hinzu.
 Wenn ein Absatz keine personenbezogenen Daten enthaelt, gib ihn 1:1 unveraendert zurueck.
 
-Gib NUR den anonymisierten Text zurueck. Keine Erklaerungen.
+Gib NUR den pseudonymisierten Text zurueck. Keine Erklaerungen.
 
 Text:
 """
 
 # TABELLEN-/Antwort-Modus: nur direkte personenbezogene Daten ersetzen, Kontext schonen.
-PROMPT_ANTWORT = """Du bist ein Datenschutz-Assistent. Anonymisiere den folgenden Text.
+PROMPT_ANTWORT = """Du bist ein Datenschutz-Assistent. Pseudonymisiere den folgenden Text.
 
 Ersetze NUR direkte personenbezogene Daten:
 - Vor- und Nachnamen von Personen -> [NAME]
@@ -125,7 +125,7 @@ Erlaubt sind ausschliesslich diese 7 Platzhalter:
 Erfinde KEINE anderen Tokens und schreibe NIEMALS das Wort UNVERAENDERT in den Text.
 
 Wenn der Text keine personenbezogenen Daten enthaelt, gib ihn wortwoertlich zurueck.
-Gib NUR den anonymisierten Text zurueck. Keine Erklaerungen.
+Gib NUR den pseudonymisierten Text zurueck. Keine Erklaerungen.
 
 Text:
 """
@@ -145,7 +145,7 @@ PROMPT_ANTWORT_STRIKT = PROMPT_ANTWORT.replace(
 # die erste Antwort verworfen hat. Identisch zu PROMPT_VOLLTEXT plus Negativliste
 # und Klarstellungen (Geschaeftsbereiche/Rollen/Geschaeftsjahre sind keine PII).
 PROMPT_VOLLTEXT_STRIKT = PROMPT_VOLLTEXT.replace(
-    "\nGib NUR den anonymisierten Text zurueck. Keine Erklaerungen.\n",
+    "\nGib NUR den pseudonymisierten Text zurueck. Keine Erklaerungen.\n",
     "\nWICHTIG: Diese Tokens sind VERBOTEN: [J1], [J2], [J3], [BETRAG], [UMSATZ], [VERLUST], "
     "[POSITIV], [TEXT], [BERUF], [KMU], UNVERAENDERT, sowie alle anderen ausser den 7 "
     "erlaubten Platzhaltern [NAME], [FIRMA], [EMAIL], [TELEFON], [ADRESSE], [ORT], [DATUM].\n"
@@ -155,5 +155,5 @@ PROMPT_VOLLTEXT_STRIKT = PROMPT_VOLLTEXT.replace(
     "Geschaeftsjahre (Jahr 1, J1, 2026) sind KEINE personenbezogenen Daten.\n"
     "Erfinde KEINE neuen Saetze. Fuege KEINE Erklaerungen hinzu. Wenn ein Absatz keine "
     "personenbezogenen Daten enthaelt, gib ihn 1:1 unveraendert zurueck.\n\n"
-    "Gib NUR den anonymisierten Text zurueck. Keine Erklaerungen.\n",
+    "Gib NUR den pseudonymisierten Text zurueck. Keine Erklaerungen.\n",
 )

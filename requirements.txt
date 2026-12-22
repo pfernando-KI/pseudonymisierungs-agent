@@ -1,4 +1,4 @@
-# Anonymisierungs-Agent - Abhaengigkeiten (Python 3.10+)
+# Pseudonymisierungs-Agent - Abhaengigkeiten (Python 3.10+)
 # Installation:  pip install -r requirements.txt
 openai>=1.0          # Client fuer LM Studio (OpenAI-kompatible API)
 pymupdf>=1.23        # PDF lesen (Modul-Import: fitz)

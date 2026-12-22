@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installations-Skript fuer den Anonymisierungs-Agenten (macOS / Linux).
+# Installations-Skript fuer den Pseudonymisierungs-Agenten (macOS / Linux).
 # Legt eine virtuelle Umgebung an, installiert Abhaengigkeiten und erstellt
 # die Arbeitsordner. Mehrfaches Ausfuehren ist unschaedlich.
 
@@ -8,7 +8,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 echo "=================================================="
-echo " Anonymisierungs-Agent - Installation"
+echo " Pseudonymisierungs-Agent - Installation"
 echo "=================================================="
 
 # 1. Python pruefen

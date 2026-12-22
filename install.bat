@@ -1,5 +1,5 @@
 @echo off
-REM Installations-Skript fuer den Anonymisierungs-Agenten (Windows).
+REM Installations-Skript fuer den Pseudonymisierungs-Agenten (Windows).
 REM Legt eine virtuelle Umgebung an, installiert Abhaengigkeiten und erstellt
 REM die Arbeitsordner. Mehrfaches Ausfuehren ist unschaedlich.
 
@@ -7,7 +7,7 @@ setlocal
 cd /d "%~dp0"
 
 echo ==================================================
-echo  Anonymisierungs-Agent - Installation
+echo  Pseudonymisierungs-Agent - Installation
 echo ==================================================
 
 REM 1. Python pruefen

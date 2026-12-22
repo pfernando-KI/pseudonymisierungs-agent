@@ -1,6 +1,6 @@
-"""Anonymisierungs-Agent.
+"""Pseudonymisierungs-Agent.
 
-Ueberwacht input_docs/, anonymisiert Dokumente (rot -> gruen) und
+Ueberwacht input_docs/, pseudonymisiert Dokumente (rot -> gruen) und
 legt die Ergebnisse in output_docs/ ab.
 
 Zwei automatisch erkannte Verarbeitungsmodi:
@@ -134,7 +134,7 @@ def _modell_hinweis():
 
 
 def anonymisiere_text(text, prompt=PROMPT_VOLLTEXT, stat=None, temperature=None):
-    """Sendet Text an das lokale Modell und gibt den anonymisierten Text zurueck.
+    """Sendet Text an das lokale Modell und gibt den pseudonymisierten Text zurueck.
 
     Zaehlt die ersetzten Platzhalter in stat mit (falls uebergeben).
     temperature=None -> Standardwert aus config.TEMPERATURE.
@@ -205,7 +205,7 @@ def _ohne_platzhalter(text):
 
 
 def _anonymisiere_zelle(text, stat):
-    """Anonymisiert eine einzelne Tabellen-/XLSX-Zelle.
+    """Pseudonymisiert eine einzelne Tabellen-/XLSX-Zelle.
 
     Strategie: Regex-Vorfilter fuer E-Mail/Telefon, danach LLM nur, wenn noch
     mehrdeutiger Text (moeglicher Name/Firma/Adresse) uebrig ist.
@@ -213,7 +213,7 @@ def _anonymisiere_zelle(text, stat):
     Halluzinations-Guard mit Retry:
       1. Versuch  : PROMPT_ANTWORT (Standard-Temperatur)
       2. Versuch  : PROMPT_ANTWORT_STRIKT, temperature=0 (nur falls 1. verworfen/Fehler)
-      Fallback    : Rueckfall auf den Regex-Vorfilter; Eintrag in anonymisierung_fallback.txt
+      Fallback    : Rueckfall auf den Regex-Vorfilter; Eintrag in pseudonymisierung_fallback.txt
     Jeder Aufruf ist in try/except gewickelt; es gibt keinen 3. Versuch.
     """
     global FALLBACK_ZAEHLER
@@ -260,12 +260,12 @@ def _anonymisiere_zelle(text, stat):
 
 
 def _anonymisiere_absatz(absatz_text, stat=None):
-    """Anonymisiert einen einzelnen VOLLTEXT-Absatz mit Guard + Retry.
+    """Pseudonymisiert einen einzelnen VOLLTEXT-Absatz mit Guard + Retry.
 
     Logik analog _anonymisiere_zelle, aber OHNE Regex-Vorfilter:
       1. Versuch : PROMPT_VOLLTEXT
       2. Versuch : PROMPT_VOLLTEXT_STRIKT, temperature=0 (nur falls 1. verworfen/Fehler)
-      Fallback   : ORIGINAL-Absatz unveraendert; Eintrag in anonymisierung_fallback.txt
+      Fallback   : ORIGINAL-Absatz unveraendert; Eintrag in pseudonymisierung_fallback.txt
     Kein Vorfilter -> bei Fallback bleibt der Klartext stehen (bewusst; Logging + Zaehler
     + manuelle Pruefung fangen das ab). Kein 3. Versuch, keine Endlosschleife.
     """
@@ -307,7 +307,7 @@ def _anonymisiere_absatz(absatz_text, stat=None):
 
 
 def _anonymisiere_volltext(text, stat=None):
-    """Splittet Text an doppelten Zeilenumbruechen und anonymisiert jeden Absatz.
+    """Splittet Text an doppelten Zeilenumbruechen und pseudonymisiert jeden Absatz.
 
     Leerzeilen-Trenner und Reihenfolge bleiben exakt erhalten; nur die inhaltlichen
     Absaetze laufen durch _anonymisiere_absatz (Guard + Retry + Fallback).
@@ -340,7 +340,7 @@ def _setze_zellen_text(zelle, neuer_text):
 
 # --- Modus: Tabelle (DOCX-Tabellen) --------------------------------------
 def _docx_tabellen_anonymisieren(doc, stat):
-    """Anonymisiert Zellen mit Personenbezug in allen DOCX-Tabellen."""
+    """Pseudonymisiert Zellen mit Personenbezug in allen DOCX-Tabellen."""
     for t_idx, tabelle in enumerate(doc.tables, 1):
         for zeile in tabelle.rows:
             for zelle in zeile.cells:
@@ -355,7 +355,7 @@ def _docx_tabellen_anonymisieren(doc, stat):
 
 # --- Modus: Volltext (DOCX-Absaetze, formatierungserhaltend) -------------
 def _docx_absaetze_volltext(doc, stat):
-    """Anonymisiert jeden Absatz einzeln (Guard + Retry) und erhaelt die Formatierung."""
+    """Pseudonymisiert jeden Absatz einzeln (Guard + Retry) und erhaelt die Formatierung."""
     absaetze = [p for p in doc.paragraphs if p.text.strip()]
     for i, para in enumerate(absaetze, 1):
         print(f"    Absatz {i}/{len(absaetze)} ...")
@@ -426,7 +426,7 @@ def _verarbeite_xlsx(pfad, output, stat):
                 if wert is None or zelle.data_type == "f":
                     continue  # leer oder Formel -> unangetastet lassen
                 if not isinstance(wert, str) or not wert.strip():
-                    continue  # Zahl/Datum/leer -> kein anonymisierbarer Text
+                    continue  # Zahl/Datum/leer -> kein pseudonymisierbarer Text
                 neu = _anonymisiere_zelle(wert.strip(), stat)
                 if neu != wert:
                     zelle.value = neu
@@ -517,10 +517,10 @@ def verarbeite_datei(pfad):
 
     if suffix in _HANDLER:
         handler, out_suffix = _HANDLER[suffix]
-        output = OUTPUT_DIR / (pfad.stem + "_anonymisiert" + out_suffix)
+        output = OUTPUT_DIR / (pfad.stem + "_pseudonymisiert" + out_suffix)
         handler(pfad, output, datei_stat)
     elif suffix in (".eml", ".msg"):
-        output = OUTPUT_DIR / (pfad.stem + "_anonymisiert.txt")
+        output = OUTPUT_DIR / (pfad.stem + "_pseudonymisiert.txt")
         _verarbeite_email(pfad, output, datei_stat, suffix)
     else:
         print(f"  Format nicht unterstuetzt: {suffix} -> uebersprungen")
@@ -553,7 +553,7 @@ def ist_gesperrt(pfad):
 
 
 def log_fehler(kontext, exception):
-    """Schreibt einen ECHTEN technischen Fehler in anonymisierung_fehler.txt.
+    """Schreibt einen ECHTEN technischen Fehler in pseudonymisierung_fehler.txt.
 
     Fuer Datei-/Format-/Verbindungsfehler ausserhalb des Tabellen-Guards.
     Halluzinations-Rollbacks gehen NICHT hierher, sondern in log_fallback().
@@ -572,7 +572,7 @@ def log_fehler(kontext, exception):
 
 def log_fallback(zelle, modellantwort_versuch1, modellantwort_versuch2,
                  exception_falls_vorhanden, hinweis="Zelle auf Vorfilter zurueckgesetzt"):
-    """Protokolliert einen Halluzinations-Rollback in anonymisierung_fallback.txt.
+    """Protokolliert einen Halluzinations-Rollback in pseudonymisierung_fallback.txt.
 
     Wird gerufen, wenn beide LLM-Versuche fuer eine Tabellenzelle bzw. einen
     Volltext-Absatz verworfen wurden (erfundene Tokens) oder eine Exception warfen.
@@ -706,7 +706,7 @@ def main():
         ordner.mkdir(exist_ok=True)
 
     print("=" * 50)
-    print("Anonymisierungs-Agent gestartet")
+    print("Pseudonymisierungs-Agent gestartet")
     print(f"Unterstuetzte Formate: {', '.join(sorted(UNTERSTUETZTE_FORMATE))}")
     print("Modi: VOLLTEXT | TABELLE (automatisch erkannt)")
     print("Zum Beenden: Strg + C")

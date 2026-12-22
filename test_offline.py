@@ -1,4 +1,4 @@
-"""Offline-Tests fuer den Anonymisierungs-Agenten.
+"""Offline-Tests fuer den Pseudonymisierungs-Agenten.
 
 Ersetzt den LM-Studio-Client durch einen Stub, damit Format-Erkennung,
 Modus-Wahl, XLSX-/EML-Verarbeitung, Regex-Vorfilter und der Zaehler
@@ -125,7 +125,7 @@ def test_txt(arbeit):
     quelle = arbeit / "input" / "kunde.txt"
     quelle.write_text("Kontakt: Max Mustermann, max@test.de", encoding="utf-8")
     agent.verarbeite_datei(quelle)
-    out = arbeit / "output" / "kunde_anonymisiert.txt"
+    out = arbeit / "output" / "kunde_pseudonymisiert.txt"
     pruefe(out.exists(), "TXT-Ausgabe als .txt gespeichert (natives Format)")
     inhalt = lese(out)
     pruefe("[NAME]" in inhalt and "[EMAIL]" in inhalt, "Name und E-Mail ersetzt")
@@ -142,7 +142,7 @@ def test_docx_volltext(arbeit):
     doc.add_paragraph("wir melden uns bei max@test.de.")
     doc.save(quelle)
     agent.verarbeite_datei(quelle)
-    out = arbeit / "output" / "brief_anonymisiert.docx"
+    out = arbeit / "output" / "brief_pseudonymisiert.docx"
     pruefe(out.exists(), "DOCX-Ausgabe gespeichert")
     text = "\n".join(p.text for p in Document(out).paragraphs)
     pruefe("[NAME]" in text, "Name im DOCX-Volltext ersetzt")
@@ -161,14 +161,14 @@ def test_docx_tabelle(arbeit):
     tab.cell(1, 1).text = "max@test.de"
     doc.save(quelle)
     agent.verarbeite_datei(quelle)
-    out = arbeit / "output" / "tabelle_anonymisiert.docx"
+    out = arbeit / "output" / "tabelle_pseudonymisiert.docx"
     pruefe(out.exists(), "DOCX-Tabellen-Ausgabe gespeichert")
     erg = Document(out)
     zellen_text = "\n".join(
         z.text for t in erg.tables for r in t.rows for z in r.cells
     )
-    pruefe("[NAME]" in zellen_text, "Name in Tabellenzelle anonymisiert (LLM-Pfad)")
-    pruefe("[EMAIL]" in zellen_text, "E-Mail in Tabellenzelle anonymisiert (Regex-Vorfilter)")
+    pruefe("[NAME]" in zellen_text, "Name in Tabellenzelle pseudonymisiert (LLM-Pfad)")
+    pruefe("[EMAIL]" in zellen_text, "E-Mail in Tabellenzelle pseudonymisiert (Regex-Vorfilter)")
     pruefe("Max Mustermann" not in zellen_text, "Klarname nicht mehr in der Tabelle")
 
 
@@ -189,11 +189,11 @@ def test_xlsx(arbeit):
     ws["C3"] = "=B3*2"
     wb.save(quelle)
     agent.verarbeite_datei(quelle)
-    out = arbeit / "output" / "kunden_anonymisiert.xlsx"
+    out = arbeit / "output" / "kunden_pseudonymisiert.xlsx"
     pruefe(out.exists(), "XLSX-Ausgabe gespeichert")
     erg = openpyxl.load_workbook(out).active
-    pruefe(erg["A2"].value == "[NAME]", "Namens-Zelle anonymisiert (LLM-Pfad)")
-    pruefe(erg["A3"].value == "[EMAIL]", "E-Mail-Zelle anonymisiert (Regex-Vorfilter)")
+    pruefe(erg["A2"].value == "[NAME]", "Namens-Zelle pseudonymisiert (LLM-Pfad)")
+    pruefe(erg["A3"].value == "[EMAIL]", "E-Mail-Zelle pseudonymisiert (Regex-Vorfilter)")
     pruefe(erg["C2"].value == "=B2*2", "Formel C2 unveraendert erhalten")
     pruefe(erg["B2"].value == 1000, "Zahlenwert B2 unveraendert erhalten")
 
@@ -210,11 +210,11 @@ def test_eml(arbeit):
         encoding="utf-8",
     )
     agent.verarbeite_datei(quelle)
-    out = arbeit / "output" / "anfrage_anonymisiert.txt"
+    out = arbeit / "output" / "anfrage_pseudonymisiert.txt"
     pruefe(out.exists(), "EML-Ausgabe als .txt gespeichert")
     inhalt = lese(out)
-    pruefe("[NAME]" in inhalt and "[EMAIL]" in inhalt, "Absender/Empfaenger anonymisiert")
-    pruefe("[FIRMA]" in inhalt, "Firma im Body anonymisiert")
+    pruefe("[NAME]" in inhalt and "[EMAIL]" in inhalt, "Absender/Empfaenger pseudonymisiert")
+    pruefe("[FIRMA]" in inhalt, "Firma im Body pseudonymisiert")
     pruefe("max@test.de" not in inhalt, "Klartext-Adresse nicht mehr im Output")
 
 
@@ -248,7 +248,7 @@ def test_guard_fallback():
     pruefe(ergebnis == "Steuerberater", "Zelle auf Originalwert zurueckgesetzt")
     pruefe(agent.FALLBACK_ZAEHLER == vorher + 1, "Fallback-Zaehler erhoeht")
     log = lese(agent.FALLBACK_LOG)
-    pruefe("Steuerberater" in log, "Eintrag in anonymisierung_fallback.txt")
+    pruefe("Steuerberater" in log, "Eintrag in pseudonymisierung_fallback.txt")
     kein_fehler_eintrag = (not agent.FEHLER_LOG.exists()) or ("Steuerberater" not in lese(agent.FEHLER_LOG))
     pruefe(kein_fehler_eintrag, "kein Eintrag im technischen Fehler-Log")
 
@@ -281,7 +281,7 @@ def test_volltext_guard_fallback():
     pruefe(ergebnis == "Absatz Fallback", "Original-Absatz unveraendert zurueckgegeben")
     pruefe(agent.FALLBACK_ABSATZ_ZAEHLER == vorher + 1, "Absatz-Fallback-Zaehler erhoeht")
     log = lese(agent.FALLBACK_LOG)
-    pruefe("Absatz Fallback" in log, "Eintrag in anonymisierung_fallback.txt")
+    pruefe("Absatz Fallback" in log, "Eintrag in pseudonymisierung_fallback.txt")
     pruefe("unveraendert belassen" in log, "Hinweis 'Volltext-Absatz unveraendert belassen' geloggt")
 
 
@@ -387,6 +387,17 @@ def test_config_model_ist_cloud():
         agent.MODEL = orig_model
 
 
+def test_strikte_prompts():
+    print("\n# Strikte Prompts enthalten ihre Zusatzregeln")
+    # Sie entstehen per .replace(); passt der Suchtext nicht mehr, blieben sie
+    # unbemerkt identisch zum normalen Prompt.
+    for name in ("PROMPT_VOLLTEXT", "PROMPT_ANTWORT"):
+        normal, strikt = getattr(agent, name), getattr(agent, name + "_STRIKT")
+        pruefe("VERBOTEN" not in normal and "VERBOTEN" in strikt,
+               f"{name}_STRIKT unterscheidet sich vom normalen Prompt")
+        pruefe(strikt.endswith("\nText:\n"), f"{name}_STRIKT endet mit dem Text-Marker")
+
+
 def test_regex_vorfilter():
     print("\n# Regex-Vorfilter")
     neu, treffer = agent._regex_vorfilter("Mail a@b.de Tel +49 170 1234567")
@@ -416,13 +427,14 @@ def main():
     agent.OUTPUT_DIR = arbeit / "output"
     agent.PROCESSED_DIR = arbeit / "processed"
     agent.FEHLER_DIR = arbeit / "fehler"
-    agent.FEHLER_LOG = arbeit / "anonymisierung_fehler.txt"
-    agent.FALLBACK_LOG = arbeit / "anonymisierung_fallback.txt"
+    agent.FEHLER_LOG = arbeit / "pseudonymisierung_fehler.txt"
+    agent.FALLBACK_LOG = arbeit / "pseudonymisierung_fallback.txt"
 
     print(f"Arbeitsverzeichnis: {arbeit}")
 
     test_verbindung()
     test_regex_vorfilter()
+    test_strikte_prompts()
     test_lock_erkennung(arbeit)
     test_txt(arbeit)
     test_docx_volltext(arbeit)

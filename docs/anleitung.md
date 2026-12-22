@@ -1,4 +1,4 @@
-% Anonymisierungs-Agent – Schritt-für-Schritt-Anleitung
+% Pseudonymisierungs-Agent – Schritt-für-Schritt-Anleitung
 % Für Anwenderinnen und Anwender ohne Programmiererfahrung
 
 ```{=typst}
@@ -7,13 +7,13 @@
 
 # Was macht dieses Programm?
 
-Der **Anonymisierungs-Agent** entfernt persönliche Daten aus Ihren Dokumenten,
+Der **Pseudonymisierungs-Agent** entfernt persönliche Daten aus Ihren Dokumenten,
 bevor Sie diese an eine KI weitergeben. Namen, E-Mail-Adressen, Telefonnummern,
 Firmen und Adressen werden durch neutrale Platzhalter ersetzt – zum Beispiel
 `[NAME]` oder `[EMAIL]`.
 
 Das Besondere: **Alles läuft lokal auf Ihrem Computer.** Es werden keine Daten
-ins Internet geschickt. Das KI-Modell, das die Anonymisierung übernimmt, läuft
+ins Internet geschickt. Das KI-Modell, das die Pseudonymisierung übernimmt, läuft
 über ein kostenloses Programm namens **LM Studio** direkt auf Ihrem Gerät.
 
 ```{=typst}
@@ -24,7 +24,7 @@ ins Internet geschickt. Das KI-Modell, das die Anonymisierung übernimmt, läuft
 
 1. **LM Studio installieren** und ein Modell laden
 2. **Den Agenten installieren** (einmalig, per Doppelklick-Skript)
-3. **Den Agenten starten** und ein Dokument anonymisieren
+3. **Den Agenten starten** und ein Dokument pseudonymisieren
 4. **Das fertige Dokument abholen**
 
 ```{=typst}
@@ -121,7 +121,7 @@ python3 agent.py
 Wenn alles funktioniert, erscheint zuerst eine **Modellauswahl**:
 
 ```
-Anonymisierungs-Agent gestartet
+Pseudonymisierungs-Agent gestartet
 
 Verfuegbare Modelle in LM Studio:
   1) google/gemma-3-4b  (Default)
@@ -152,12 +152,12 @@ Das Fenster bleibt offen. Der Agent wartet jetzt auf Dokumente.
 #pagebreak()
 ```
 
-# Schritt 4 – Ein Dokument anonymisieren
+# Schritt 4 – Ein Dokument pseudonymisieren
 
 1. Legen Sie Ihr Originaldokument in den Ordner **`input_docs/`**
 2. Der Agent erkennt die Datei automatisch (nach wenigen Sekunden)
 3. Im Fenster sehen Sie den Fortschritt
-4. Das fertige, anonymisierte Dokument finden Sie im Ordner **`output_docs/`**
+4. Das fertige, pseudonymisierte Dokument finden Sie im Ordner **`output_docs/`**
 5. Ihr Originaldokument wird automatisch nach **`processed/`** verschoben
    (es bleibt also erhalten)
 
@@ -171,7 +171,7 @@ Das Fenster bleibt offen. Der Agent wartet jetzt auf Dokumente.
 | Excel-Tabellen | `.xlsx` |
 | E-Mails | `.eml`, `.msg` |
 
-> **Hinweis zu E-Mail-Anhängen:** Anhänge (PDFs, Word, Bilder) innerhalb einer E-Mail werden **nicht** automatisch mitverarbeitet. Wenn Sie Anhänge anonymisieren möchten, speichern Sie diese separat ab und legen Sie sie ebenfalls in `input_docs/`.
+> **Hinweis zu E-Mail-Anhängen:** Anhänge (PDFs, Word, Bilder) innerhalb einer E-Mail werden **nicht** automatisch mitverarbeitet. Wenn Sie Anhänge pseudonymisieren möchten, speichern Sie diese separat ab und legen Sie sie ebenfalls in `input_docs/`.
 
 ```{=typst}
 #pagebreak()
@@ -187,7 +187,7 @@ Abschnitt „Selbstkontrolle des Agenten").
 # Wichtiger Hinweis zur Sorgfalt
 
 Die KI arbeitet sehr zuverlässig, aber nicht zu 100 % garantiert fehlerfrei.
-**Prüfen Sie jedes anonymisierte Dokument kurz**, bevor Sie es weitergeben –
+**Prüfen Sie jedes pseudonymisierte Dokument kurz**, bevor Sie es weitergeben –
 besonders bei sensiblen Inhalten.
 
 Der Agent ist absichtlich **vorsichtig**: Im Zweifel ersetzt er einen Namen lieber, als
@@ -209,7 +209,7 @@ ist – etwa eine Abteilung wie „Vertrieb" oder eine Spalte wie „Jahr 1".
 In so einem Fall **versucht es der Agent automatisch ein zweites Mal**, mit einer
 strengeren Anweisung an die KI. Klappt auch das nicht, lässt der Agent die betroffene
 Stelle lieber **unverändert im Original** stehen – und merkt sie sich in der Datei
-**`anonymisierung_fallback.txt`**.
+**`pseudonymisierung_fallback.txt`**.
 
 Am Ende eines Laufs zeigt der Agent drei Zahlen:
 
@@ -218,7 +218,7 @@ Am Ende eines Laufs zeigt der Agent drei Zahlen:
 - wie viele **Absätze** auf das Original zurückgesetzt wurden.
 
 > **Wichtig:** Genau diese zurückgesetzten Stellen sollten Sie anschließend **von Hand
-> prüfen** – dort konnte die KI nicht sicher anonymisieren.
+> prüfen** – dort konnte die KI nicht sicher pseudonymisieren.
 
 # Hilfe bei Problemen
 
@@ -227,7 +227,7 @@ Am Ende eines Laufs zeigt der Agent drei Zahlen:
 | „LM Studio ist nicht erreichbar" | Server in LM Studio auf „Running" stellen |
 | „Keine lokalen Modelle gefunden" | In LM Studio ein lokales (GGUF-)Modell laden, kein Cloud-Modell |
 | Datei landet im Ordner `fehler/` | Datei ist beschädigt – Original prüfen |
-| „X Zellen/Absätze mit Fallback" | `anonymisierung_fallback.txt` öffnen, diese Stellen von Hand prüfen |
+| „X Zellen/Absätze mit Fallback" | `pseudonymisierung_fallback.txt` öffnen, diese Stellen von Hand prüfen |
 | Öffentliche Institution/Quelle als `[FIRMA]` ersetzt | So gewollt (Vorsicht) – Namen bei Bedarf manuell wieder einsetzen |
 | „Datei gesperrt" | Dokument noch in Word/Excel offen – schließen |
 | Klartext noch im Ergebnis | Dokument erneut in `input_docs/` legen |

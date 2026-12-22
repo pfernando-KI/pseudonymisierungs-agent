@@ -1,4 +1,4 @@
-# Anonymisierungs-Agent
+# Pseudonymisierungs-Agent
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10+-blue.svg)
@@ -13,12 +13,12 @@
 Lokales Werkzeug zum Pseudonymisieren von Dokumenten **bevor** sie an externe
 KI-Systeme weitergegeben werden.
 
-Originaldokumente mit Personenbezug werden lokal anonymisiert und als
+Originaldokumente mit Personenbezug werden lokal pseudonymisiert und als
 LLM-sichere Dokumente ausgegeben – **ohne dass persönliche Daten das Gerät
 verlassen**. Das Sprachmodell läuft vollständig lokal über
 [LM Studio](https://lmstudio.ai/).
 
-> ⚠️ **Wichtig:** Dieses Tool ist eine **Vorverarbeitung**. Anonymisierte Dokumente
+> ⚠️ **Wichtig:** Dieses Tool ist eine **Vorverarbeitung**. Pseudonymisierte Dokumente
 > müssen vor Weitergabe an Dritte oder externe KI-Systeme **manuell geprüft** werden.
 > Die Genauigkeit liegt bei etwa 90 % – die letzten 10 % sind die kritischen.
 > **Außerdem: LM Studio kann auch Cloud-Modelle einbinden – der Agent blockiert diese
@@ -65,8 +65,8 @@ nutzbar.
 # Vorher prüfen: Python 3.10 oder neuer muss installiert sein
 python3 --version
 
-git clone https://github.com/pfernando-KI/anonymisierung-agent.git
-cd anonymisierung-agent
+git clone https://github.com/pfernando-KI/pseudonymisierungs-agent.git
+cd pseudonymisierungs-agent
 
 # macOS / Linux
 ./install.sh
@@ -165,7 +165,7 @@ Beispiel eines typischen Laufs:
 ```
 $ python3 agent.py
 ==================================================
-Anonymisierungs-Agent gestartet
+Pseudonymisierungs-Agent gestartet
 Unterstuetzte Formate: .docx, .eml, .msg, .pdf, .txt, .xlsx
 Modi: VOLLTEXT | TABELLE (automatisch erkannt)
 ==================================================
@@ -181,7 +181,7 @@ Ueberwache input_docs/ ...
 ==================================================
 Verarbeite: testdokument.docx
   Modus: VOLLTEXT (DOCX)
-Gespeichert: output_docs/testdokument_anonymisiert.docx
+Gespeichert: output_docs/testdokument_pseudonymisiert.docx
 Zusammenfassung fuer testdokument.docx:
   Personennamen: 3
   E-Mail-Adressen: 2
@@ -198,7 +198,7 @@ Dann:
 
 1. Originaldokument in **`input_docs/`** ablegen
 2. Der Agent erkennt die Datei automatisch (Wartezeit bis ~5 Sekunden)
-3. Anonymisiertes Dokument aus **`output_docs/`** abholen
+3. Pseudonymisiertes Dokument aus **`output_docs/`** abholen
 4. Das Original liegt anschließend in **`processed/`** (zur Sicherheit aufbewahrt)
 
 Beenden mit **`Strg + C`** – der Agent zeigt eine Sitzungsbilanz: ersetzte Daten,
@@ -210,18 +210,18 @@ echte Fehler und Zellen mit Fallback (die manuell zu prüfen sind).
 
 | Dateiformat | Modus | Was passiert |
 |-------------|-------|--------------|
-| `.txt` | VOLLTEXT | Gesamter Text wird anonymisiert |
+| `.txt` | VOLLTEXT | Gesamter Text wird pseudonymisiert |
 | `.pdf` | VOLLTEXT | Seitenweise verarbeitet, Ausgabe als `.txt` |
-| `.docx` (Fließtext) | VOLLTEXT | Gesamter Text wird anonymisiert |
+| `.docx` (Fließtext) | VOLLTEXT | Gesamter Text wird pseudonymisiert |
 | `.docx` (mit Tabelle) | TABELLE | Tabellenzellen mit Personenbezug + Fließtext |
 | `.xlsx` | TABELLE | Formeln und Zahlen bleiben unverändert |
 | `.eml` / `.msg` | VOLLTEXT | Von, An, Cc, Betreff und Textinhalt |
 
-> **Hinweis zu E-Mail-Anhängen:** Anhänge in `.eml`/`.msg`-Dateien werden **nicht** automatisch mitverarbeitet. Wenn Anhänge anonymisiert werden sollen, müssen sie separat in `input_docs/` abgelegt werden.
+> **Hinweis zu E-Mail-Anhängen:** Anhänge in `.eml`/`.msg`-Dateien werden **nicht** automatisch mitverarbeitet. Wenn Anhänge pseudonymisiert werden sollen, müssen sie separat in `input_docs/` abgelegt werden.
 
 ---
 
-## Was wird anonymisiert?
+## Was wird pseudonymisiert?
 
 | Platzhalter | Ersetzt |
 |-------------|---------|
@@ -233,13 +233,26 @@ echte Fehler und Zellen mit Fallback (die manuell zu prüfen sind).
 | `[ORT]` | Städte und spezifische Orte |
 | `[DATUM]` | Personenbezogene Datumsangaben |
 
-> **Hinweis:** Anonymisierung durch ein Sprachmodell ist sehr zuverlässig, aber nicht
+### Warum „pseudonymisiert“ und nicht „anonym“?
+
+- **Feste Platzhalter:** Jede Person wird zu `[NAME]`, jede Firma zu `[FIRMA]`. Die
+  Platzhalter sind nicht nummeriert – zwei verschiedene Personen sind am Platzhalter
+  nicht mehr zu unterscheiden.
+- **Keine Zuordnungstabelle:** Der Agent führt keine Liste, welcher Platzhalter für
+  welchen Namen steht. Er kann die Ersetzung nicht rückgängig machen.
+- **Trotzdem nicht anonym:** Das Original bleibt lokal bei dir (in `processed/`). Damit
+  lässt sich der Personenbezug wiederherstellen. Auch der übrige Text kann
+  Rückschlüsse erlauben, etwa durch eine seltene Funktion oder ein besonderes Ereignis.
+
+Behandle die Ergebnisse deshalb weiterhin als möglicherweise personenbezogen.
+
+> **Hinweis:** Pseudonymisierung durch ein Sprachmodell ist sehr zuverlässig, aber nicht
 > garantiert vollständig. Ausgabedokumente vor der Weitergabe stichprobenartig prüfen.
 
 **Halluzinations-Schutz im Tabellen-Modus:** Pro Zelle sind nur die 7 obigen Platzhalter
 erlaubt. Erfindet das Modell ein anderes Token (z. B. `[BERUF]`), wird die Antwort verworfen,
 ein zweiter, strengerer Versuch gestartet und – falls auch der scheitert – die Zelle auf den
-sicheren Regex-Vorfilter zurückgesetzt. Solche Fälle landen in `anonymisierung_fallback.txt`
+sicheren Regex-Vorfilter zurückgesetzt. Solche Fälle landen in `pseudonymisierung_fallback.txt`
 und werden am Ende als „X Zellen mit Fallback – bitte manuell prüfen" gemeldet.
 
 ---
@@ -281,9 +294,9 @@ Erwartetes Ergebnis: alle Prüfungen bestanden.
 ## Verzeichnisübersicht
 
 ```
-anonymisierung-agent/
+pseudonymisierungs-agent/
 ├── input_docs/      ← Originaldokumente hier ablegen
-├── output_docs/     ← anonymisierte Dokumente hier abholen
+├── output_docs/     ← pseudonymisierte Dokumente hier abholen
 ├── processed/       ← Originale nach erfolgreicher Verarbeitung
 ├── fehler/          ← Dateien, die nicht gelesen werden konnten
 ├── agent.py         ← Hauptagent
@@ -304,8 +317,8 @@ anonymisierung-agent/
 |-------------------|---------|--------|
 | „LM Studio ist nicht erreichbar" | Server nicht gestartet | LM Studio → Developer → Local Server → Running |
 | „Modell konnte nicht geladen werden" | Modell zu groß für den RAM | kleineres Modell wählen oder Speicher freigeben |
-| Datei wandert nach `fehler/` | Datei beschädigt / nicht lesbar | `anonymisierung_fehler.txt` für Details öffnen |
-| „X Zellen mit Fallback" | Modell-Antwort(en) verworfen | `anonymisierung_fallback.txt` öffnen, betroffene Zellen manuell prüfen |
+| Datei wandert nach `fehler/` | Datei beschädigt / nicht lesbar | `pseudonymisierung_fehler.txt` für Details öffnen |
+| „X Zellen mit Fallback" | Modell-Antwort(en) verworfen | `pseudonymisierung_fallback.txt` öffnen, betroffene Zellen manuell prüfen |
 | „Datei gesperrt" | Datei noch in Word/Excel offen | Datei schließen – Agent versucht es nach 30 s erneut |
 | Klartext im Ausgabedokument | Modell hat eine Stelle übersehen | Ausgabe prüfen, Datei ggf. erneut einlegen |
 
@@ -347,7 +360,7 @@ Praxis-Feedback priorisiert:
   Volltext erhalten bleiben. Aktuell werden sie konservativ als [FIRMA] markiert und
   müssen manuell restauriert werden.
 - **Weitere Verbesserungen entstehen aus echtem Nutzer-Feedback** – wenn du auf
-  systematische Über- oder Unter-Anonymisierung stößt, freue ich mich über ein Issue
+  systematische Über- oder Unter-Pseudonymisierung stößt, freue ich mich über ein Issue
   (private vulnerability reporting für Privacy-relevante Funde, normales Issue für alles
   andere).
 
