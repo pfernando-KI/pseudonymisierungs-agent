@@ -108,7 +108,8 @@ def _verbindungs_hinweis():
         "Loesung:\n"
         "  1. LM Studio auf dem Rechner oeffnen\n"
         f"  2. Modell '{MODEL}' laden\n"
-        "  3. Reiter 'Local Server' -> 'Start Server'\n"
+        "  3. Links 'Model Server' -> oben den Schalter 'Status: Stopped' einschalten\n"
+        "     (Namen koennen je nach Version und Sprache abweichen)\n"
         f"  4. Pruefen, dass Adresse und Port stimmen: {LM_STUDIO_URL}\n"
         + "!" * 60
     )

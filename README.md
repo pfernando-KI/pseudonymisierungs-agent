@@ -20,8 +20,7 @@ deinem Rechner – vorausgesetzt, dort ist ein lokales Modell geladen.
 > ⚠️ **Wichtig – bitte vor der ersten Nutzung lesen**
 >
 > **Jedes Ergebnis muss vor der Weitergabe manuell geprüft werden.** Dieses Tool ist nur
-> eine **Vorverarbeitung**. Die Genauigkeit liegt bei etwa 90 % – die letzten 10 % sind
-> die kritischen.
+> eine **Vorverarbeitung**. Das Modell übersieht Stellen, und zwar ohne Warnung.
 >
 > **Diese Stellen bearbeitet der Agent NICHT – sie bleiben im Klartext:**
 > - **Dateiname:** Aus `Angebot_Mustermann.docx` wird `Angebot_Mustermann_pseudonymisiert.docx`.
@@ -118,13 +117,18 @@ pip install -r requirements.txt
 
 1. **LM Studio öffnen**
 2. Ein Modell auswählen und laden (Standard in der Konfiguration: `google/gemma-3-4b`)
-3. Links auf **„Developer"** → Tab **„Local Server"**
-4. Server auf **„Running"** stellen
+3. Links auf **„Model Server"** klicken
+4. Oben den Server über den Schalter **„Status: Stopped"** starten. Die Einstellungen liegen
+   daneben unter **„Server Settings"**.
 5. Standard-Adresse ist `http://localhost:1234` – nutzt LM Studio einen anderen Port,
    die Adresse über die Umgebungsvariable `LM_STUDIO_URL` setzen
    (siehe [Konfiguration](#konfiguration)).
 6. **„Serve on Local Network" ausgeschaltet lassen**
    (siehe [Lokale KI sicher betreiben](#lokale-ki-sicher-betreiben)).
+
+> **Hinweis:** Die Bezeichnungen rund um „Model Server" und „Server Logs" stammen aus
+> LM Studio für macOS mit deutscher Oberfläche (Stand 22.12.2026). Je nach Version und
+> Sprache können sie abweichen.
 
 ---
 
@@ -144,7 +148,7 @@ Fehlermeldung ab.
 
 1. In LM Studio nur Modelle laden, die als GGUF-Dateien lokal gespeichert sind
 2. Keine API-Bridges zu OpenAI, Anthropic, Google oder anderen Cloud-Anbietern aktivieren
-3. Im Tab „Local Server" prüfen: nur lokale Modelle dürfen geladen sein
+3. Unter „Model Server" prüfen: nur lokale Modelle dürfen geladen sein
 
 **Wenn der Agent unerwartet Modelle ausblendet:** Prüfe `CLOUD_MODEL_MUSTER` in `config.py`.
 Diese Liste filtert nach Namensmustern und kann bei falsch-positiven Treffern angepasst
@@ -170,7 +174,7 @@ anderem diese Lücken veröffentlicht:
 
 **Zur Einordnung:** Die Meldungen betreffen llama.cpp. Ob und in welchen Versionen
 LM Studio betroffen war, sagen sie nicht. CVE-2026-43632 betrifft das Programm
-`llama-server`; einen Beleg, dass LM Studio davon betroffen ist, haben wir nicht gefunden.
+`llama-server`; einen Beleg, dass LM Studio davon betroffen ist, habe ich nicht gefunden.
 Die Lücken zeigen aber zwei Dinge: Eine Modelldatei kann gefährlich sein, und ein
 KI-Server gehört nicht offen ins Netzwerk. Das
 [llama.cpp-Projekt](https://github.com/ggml-org/llama.cpp/blob/master/SECURITY.md) rät selbst
@@ -245,6 +249,21 @@ mehr laden, der Agent muss weiter funktionieren.
 
 ### 6. Originale, Logs und Backups schützen
 
+- **Mitschreiben in LM Studio abschalten:** Klicke links auf **„Model Server"** und öffne
+  unten bei **„Server Logs"** das **Drei-Punkte-Menü**. Stelle dort ein:
+
+  | Einstellung | Englisch | Wert |
+  |-------------|----------|------|
+  | „Redact Content" | „Redact Content" | **an** – Inhalte von Anfragen und Antworten werden nicht mitgeschrieben |
+  | „Dateiprotokol…" (in der App abgeschnitten) | „File Logging Mode" | **AUS** (statt „Prägnant" oder „Vollständig") – es entstehen keine Logdateien |
+  | „Ausführliche Protokollierung" | „Verbose Logging" | **aus** |
+  | „Log Incoming Tokens" | „Log Incoming Tokens" | **aus** |
+
+  Die Namen können je nach Version und Sprache abweichen.
+
+  Das Löschen durch den Agenten ist die **zweite Absicherung**
+  (siehe [LM-Studio-Logs werden gelöscht](#lm-studio-logs-werden-gelöscht)). Prüfe die
+  Einstellungen nach Updates von LM Studio.
 - **Verschlüsseln:** Festplatte mit
   [FileVault](https://support.apple.com/guide/security/volume-encryption-with-filevault-sec4c6dc1b6e/1/web/1)
   (macOS) oder
@@ -449,6 +468,9 @@ LM Studio schreibt Anfragen in eigene Server-Logs – und damit möglicherweise 
 deiner Dokumente. Der Agent löscht diese Logs **beim Start, nach jedem Dokument und beim
 Beenden**.
 
+Das ist nur die zweite Absicherung. Schalte zuerst das Mitschreiben in LM Studio selbst ab:
+[Originale, Logs und Backups schützen](#6-originale-logs-und-backups-schützen).
+
 > ⚠️ Dabei werden **auch Logs anderer LM-Studio-Nutzung** gelöscht. Wenn du sie brauchst,
 > schalte das Löschen mit `LM_STUDIO_LOGS_LOESCHEN=0` in der `.env` ab.
 
@@ -509,7 +531,7 @@ pseudonymisierungs-agent/
 
 | Meldung / Problem | Ursache | Lösung |
 |-------------------|---------|--------|
-| „LM Studio ist nicht erreichbar" | Server nicht gestartet | LM Studio → Developer → Local Server → Running |
+| „LM Studio ist nicht erreichbar" | Server nicht gestartet | LM Studio → „Model Server" → Schalter „Status: Stopped" einschalten |
 | „Modell konnte nicht geladen werden" | Modell zu groß für den RAM | kleineres Modell wählen oder Speicher freigeben |
 | Datei wandert nach `fehler/` | Datei beschädigt / nicht lesbar | `pseudonymisierung_fehler.txt` für Details öffnen |
 | „ACHTUNG: … enthaelt noch Originaltext" oder „X Zellen/E-Mail-Kopfzeilen/Absaetze mit Fallback" | Modell-Antworten zweimal verworfen, Originaltext steht im Ergebnis | Stellen aus `pseudonymisierung_fallback.txt` im Ergebnis von Hand prüfen, danach die Datei löschen (Klartext) |

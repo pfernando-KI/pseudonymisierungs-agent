@@ -43,6 +43,12 @@ enthalten. Lösche sie von Hand.
 
 - README und Anleitung nennen klar, was der Agent **nicht** bearbeitet und dass die
   Cloud-Sperre nur Modellnamen prüft.
+- Die Angabe „etwa 90 %“ Genauigkeit ist gestrichen. Stattdessen steht dort: Das Modell
+  übersieht Stellen.
+- Alle Hinweise nennen die aktuellen Bezeichnungen in LM Studio („Model Server“ statt
+  „Developer → Local Server“).
+- README und Anleitung empfehlen, das Mitschreiben in LM Studio abzuschalten („Redact
+  Content“ an, „File Logging Mode“ aus). Das Löschen der Logs ist die zweite Absicherung.
 - In `.env.example` ist `MODEL` auskommentiert. Ohne Eintrag gilt der Wert aus `config.py`.
 
 ## v1.0.0 – 2026-06-26

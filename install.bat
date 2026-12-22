@@ -51,7 +51,7 @@ echo  Installation abgeschlossen.
 echo ==================================================
 echo.
 echo Naechste Schritte:
-echo   1. LM Studio oeffnen, ein Modell laden und den Local Server starten.
+echo   1. LM Studio oeffnen, ein Modell laden und unter 'Model Server' den Server starten.
 echo   2. Agent starten:
 echo        venv\Scripts\activate.bat
 echo        python agent.py

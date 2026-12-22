@@ -79,11 +79,14 @@ Cloud-Modell aussieht. Findet er kein anderes Modell, stoppt er.
 
 ## Den lokalen Server starten
 
-1. Klicken Sie links auf **„Developer"**
-2. Wechseln Sie in den Reiter **„Local Server"**
-3. Stellen Sie den Schalter auf **„Running"**
-4. Wenn alles läuft, zeigt LM Studio **Status: Running** in Grün an
-5. Notieren Sie sich die Adresse – in der Regel `http://localhost:1234`
+1. Klicken Sie links auf **„Model Server"**
+2. Schalten Sie oben den Schalter **„Status: Stopped"** ein – der Server startet
+3. Notieren Sie sich die Adresse – in der Regel `http://localhost:1234`
+
+Die Einstellungen des Servers finden Sie daneben unter **„Server Settings"**.
+
+> **Hinweis:** Die Bezeichnungen stammen aus LM Studio für Mac mit deutscher Oberfläche
+> (Stand 22.12.2026). Je nach Version und Sprache können sie bei Ihnen anders heißen.
 
 > **Wichtig:** LM Studio muss laufen, solange Sie den Agenten benutzen.
 
@@ -164,7 +167,7 @@ Ueberwache input_docs/ ...
 Das Fenster bleibt offen. Der Agent wartet jetzt auf Dokumente.
 
 > Erscheint stattdessen „LM Studio ist nicht erreichbar"? Dann läuft der Server
-> nicht. Zurück zu Schritt 1 und den Server auf „Running" stellen.
+> nicht. Zurück zu Schritt 1 und den Server unter „Model Server" starten.
 
 ```{=typst}
 #pagebreak()
@@ -199,8 +202,8 @@ Das Fenster bleibt offen. Der Agent wartet jetzt auf Dokumente.
 
 Drücken Sie im Fenster **`Strg + C`** (macOS: `Ctrl + C`).
 Der Agent zeigt zum Abschluss eine Bilanz: wie viele Daten er ersetzt hat sowie drei
-Kontrollzeilen – echte Fehler, Zellen und E-Mail-Kopfzeilen mit Fallback und Absätze mit Fallback (siehe
-Abschnitt „Selbstkontrolle des Agenten").
+Kontrollzeilen – echte Fehler, Zellen und E-Mail-Kopfzeilen mit Fallback und Absätze mit
+Fallback (siehe Abschnitt „Selbstkontrolle des Agenten").
 
 # Der Agent löscht die Protokolle von LM Studio
 
@@ -208,7 +211,19 @@ LM Studio schreibt mit, welche Texte es verarbeitet. In diesen Protokollen („S
 kann der **Originaltext Ihrer Dokumente** stehen. Der Agent löscht sie deshalb beim Start,
 nach jedem Dokument und beim Beenden.
 
-> **Wichtig:** Dabei werden auch Protokolle gelöscht, die durch andere Nutzung von LM Studio
+Das ist die **zweite Absicherung**. Schalten Sie zuerst das Mitschreiben in LM Studio ab:
+
+1. Klicken Sie links auf **„Model Server"**
+2. Öffnen Sie unten bei **„Server Logs"** das Menü mit den **drei Punkten**
+3. Schalten Sie **„Redact Content"** ein
+4. Stellen Sie **„Dateiprotokol…“** (in der App abgeschnitten, englisch „File Logging Mode")
+   auf **„AUS"**
+5. Schalten Sie **„Ausführliche Protokollierung"** (englisch „Verbose Logging") aus
+6. Schalten Sie **„Log Incoming Tokens"** aus
+
+Je nach Version und Sprache können die Namen abweichen.
+
+> **Wichtig:** Der Agent löscht auch Protokolle, die durch andere Nutzung von LM Studio
 > entstanden sind. Wie Sie das Löschen abschalten, steht in der README unter
 > „LM-Studio-Logs werden gelöscht".
 
@@ -260,7 +275,7 @@ Welche Stellen betroffen sind, steht in der Datei **`pseudonymisierung_fallback.
 
 | Problem | Lösung |
 |:--------|:-------|
-| „LM Studio ist nicht erreichbar" | Server in LM Studio auf „Running" stellen |
+| „LM Studio ist nicht erreichbar" | In LM Studio unter „Model Server" den Schalter „Status: Stopped" einschalten |
 | „Keine lokalen Modelle gefunden" | In LM Studio ein lokales (GGUF-)Modell laden, kein Cloud-Modell |
 | Datei landet im Ordner `fehler/` | Datei ist beschädigt – Original prüfen |
 | „ACHTUNG: … enthaelt noch Originaltext" | Stellen aus `pseudonymisierung_fallback.txt` von Hand prüfen, danach die Datei löschen |
