@@ -12,6 +12,7 @@ import io
 import re
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 import agent
@@ -66,6 +67,8 @@ class _Completions:
         if zelle == "Absatz Fallback":
             # beide Versuche erfinden Tokens -> Fallback auf Original
             return _Resp("[KMU]" if strikt else "[BETRAG]")
+        if zelle.startswith("Linkfallback"):
+            return _Resp("[BETRAG]")
         if zelle == "Absatz Exception":
             # 2. Versuch wirft Exception -> Fallback auf Original
             if strikt:
@@ -170,6 +173,119 @@ def test_docx_tabelle(arbeit):
     pruefe("[NAME]" in zellen_text, "Name in Tabellenzelle pseudonymisiert (LLM-Pfad)")
     pruefe("[EMAIL]" in zellen_text, "E-Mail in Tabellenzelle pseudonymisiert (Regex-Vorfilter)")
     pruefe("Max Mustermann" not in zellen_text, "Klarname nicht mehr in der Tabelle")
+
+
+def docx_treffer(pfad, *begriffe):
+    """Durchsucht alle XML- und .rels-Dateien einer DOCX nach den Begriffen (ohne Gross/Klein)."""
+    treffer = []
+    with zipfile.ZipFile(pfad) as archiv:
+        for name in archiv.namelist():
+            if name.endswith((".xml", ".rels")):
+                inhalt = archiv.read(name).decode("utf-8").lower()
+                treffer += [(name, b) for b in begriffe if b.lower() in inhalt]
+    return treffer
+
+
+def link_einfuegen(para, ziel, *textteile):
+    """Haengt einen Word-Link an; der Linktext kann auf mehrere Textstuecke verteilt sein."""
+    from docx.opc.constants import RELATIONSHIP_TYPE
+    r_id = para.part.relate_to(ziel, RELATIONSHIP_TYPE.HYPERLINK, is_external=True)
+    stuecke = "".join(
+        f'<w:r><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr>'
+        f'<w:t xml:space="preserve">{t}</w:t></w:r>' for t in textteile)
+    xml_anhaengen(para, f'<w:hyperlink r:id="{r_id}" w:tooltip="{ziel}">{stuecke}</w:hyperlink>')
+
+
+def xml_anhaengen(para, xml):
+    """Haengt rohes Word-XML an einen Absatz an."""
+    from docx.oxml import parse_xml
+    from docx.oxml.ns import nsdecls
+    huelle = parse_xml(f'<w:p {nsdecls("w", "r", "a", "wp")} xmlns:v="urn:schemas-microsoft-com:vml">'
+                       f'{xml}</w:p>')
+    for kind in list(huelle):
+        para._p.append(kind)
+
+
+def test_docx_links(arbeit):
+    print("\n# DOCX-Links: Linktext und Linkziel in Absaetzen und Tabellenzellen")
+    from docx import Document
+    quelle = arbeit / "input" / "links.docx"
+    doc = Document()
+    p = doc.add_paragraph("Mail: ")
+    link_einfuegen(p, "mailto:quirinius@zappelmeyer.example", "quirinius@", "zappelmeyer.example")
+    p.add_run(" bitte bis Freitag.")
+    link_einfuegen(doc.add_paragraph(), "mailto:quirinius@zappelmeyer.example",
+                   "quirinius@zappelmeyer.example")
+    link_einfuegen(doc.add_paragraph("Mehr dazu "), "https://zappelmeyer.example/quirinius", "hier")
+    link_einfuegen(doc.add_paragraph("Rufen Sie an: "), "tel:+4930555012345", "Zentrale")
+    # Aeltere Schreibweisen: Feldfunktion (Anweisung auf zwei Stuecke verteilt) und fldSimple
+    xml_anhaengen(doc.add_paragraph("Feld: "),
+                  '<w:r><w:fldChar w:fldCharType="begin"/></w:r>'
+                  '<w:r><w:instrText xml:space="preserve"> HYPER</w:instrText></w:r>'
+                  '<w:r><w:instrText>LINK "mailto:quirinius@zappelmeyer.example" </w:instrText></w:r>'
+                  '<w:r><w:fldChar w:fldCharType="separate"/></w:r>'
+                  '<w:r><w:t>Feldtext</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>')
+    xml_anhaengen(doc.add_paragraph("Einfach: "),
+                  '<w:fldSimple w:instr=" HYPERLINK &quot;https://zappelmeyer.example&quot; ">'
+                  '<w:r><w:t>quirinius@zappelmeyer.example</w:t></w:r></w:fldSimple>')
+    # Link auf einem Bild bzw. einer Form in einem Absatz ohne Text
+    from docx.opc.constants import RELATIONSHIP_TYPE
+    r_id = doc.part.relate_to("https://zappelmeyer.example/bild", RELATIONSHIP_TYPE.HYPERLINK,
+                              is_external=True)
+    xml_anhaengen(doc.add_paragraph(),
+                  f'<w:r><w:drawing><wp:inline><wp:docPr id="1" name="Bild">'
+                  f'<a:hlinkClick r:id="{r_id}"/></wp:docPr></wp:inline></w:drawing></w:r>'
+                  f'<w:r><w:pict><v:shape href="https://zappelmeyer.example/form"/></w:pict></w:r>')
+    tab = doc.add_table(rows=1, cols=4)
+    link_einfuegen(tab.cell(0, 0).paragraphs[0], "mailto:quirinius@zappelmeyer.example",
+                   "quirinius@zappelmeyer.example")
+    link_einfuegen(tab.cell(0, 1).paragraphs[0], "https://zappelmeyer.example", "Webseite")
+    tab.cell(0, 2).text = "Kontakt"
+    link_einfuegen(tab.cell(0, 2).add_paragraph(), "mailto:quirinius@zappelmeyer.example",
+                   "quirinius@zappelmeyer.example")
+    # Zellen-Fallback: Der Text bleibt stehen, das Linkziel nicht
+    link_einfuegen(tab.cell(0, 3).paragraphs[0], "https://zappelmeyer.example/s", "Steuerberater")
+    doc.save(quelle)
+
+    begriffe = ("zappelmeyer", "quirinius", "30555012345")
+    pruefe({n for n, _ in docx_treffer(quelle, *begriffe)}
+           == {"word/document.xml", "word/_rels/document.xml.rels"},
+           "Gegenprobe: Suche findet die Adresse im Original (Text und .rels)")
+    agent.verarbeite_datei(quelle)
+    out = arbeit / "output" / "links_pseudonymisiert.docx"
+    treffer = docx_treffer(out, *begriffe)
+    pruefe(treffer == [], f"kein Treffer in XML- und .rels-Dateien {treffer or ''}")
+    erg = Document(out)
+    texte = [p.text for p in erg.paragraphs]
+    pruefe(texte[:6] == ["Mail: [EMAIL] bitte bis Freitag.", "[EMAIL]", "Mehr dazu hier",
+                         "Rufen Sie an: Zentrale", "Feld: Feldtext", "Einfach: [EMAIL]"],
+           "Absaetze vollstaendig, Reihenfolge erhalten, nichts doppelt")
+    zellen = [z.text.strip() for z in erg.tables[0].rows[0].cells]
+    pruefe(zellen == ["[EMAIL]", "Webseite", "Kontakt\n[EMAIL]", "Steuerberater"],
+           "Zellen: Adresse ersetzt, harmloser Linktext bleibt")
+    pruefe(docx_treffer(out, "0563C1") == [], "Text sieht nicht mehr wie ein Link aus")
+
+
+def test_docx_links_fallback(arbeit):
+    print("\n# DOCX-Links: Im Fallback geht kein Text verloren")
+    from docx import Document
+    quelle = arbeit / "input" / "linkfallback.docx"
+    doc = Document()
+    p = doc.add_paragraph("Linkfallback: ")
+    link_einfuegen(p, "mailto:ziel@zappelmeyer.example", "quirinius@zappelmeyer.example")
+    p.add_run(" Ende")
+    doc.save(quelle)
+    puffer = io.StringIO()
+    with contextlib.redirect_stdout(puffer):
+        agent.verarbeite_datei(quelle)
+    out = arbeit / "output" / "linkfallback_pseudonymisiert.docx"
+    pruefe(Document(out).paragraphs[0].text == "Linkfallback: quirinius@zappelmeyer.example Ende",
+           "Originalabsatz samt Linktext vollstaendig")
+    pruefe(docx_treffer(out, "ziel@zappelmeyer") == [], "Linkziel ist trotzdem entfernt")
+    pruefe({n for n, _ in docx_treffer(out, "quirinius")} == {"word/document.xml"},
+           "Adresse steht nur noch als Text im Originalabsatz")
+    pruefe("1 x ORIGINALABSATZ" in puffer.getvalue() and "verlinkten Adressen" in puffer.getvalue(),
+           "Warnung nennt auch verlinkte Adressen")
 
 
 def test_xlsx(arbeit):
@@ -652,6 +768,8 @@ def main():
     test_txt(arbeit)
     test_docx_volltext(arbeit)
     test_docx_tabelle(arbeit)
+    test_docx_links(arbeit)
+    test_docx_links_fallback(arbeit)
     test_xlsx(arbeit)
     test_eml(arbeit)
     test_beschaedigt(arbeit)

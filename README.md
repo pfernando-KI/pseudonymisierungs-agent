@@ -26,10 +26,13 @@ deinem Rechner – vorausgesetzt, dort ist ein lokales Modell geladen.
 > **Diese Stellen bearbeitet der Agent NICHT – sie bleiben im Klartext:**
 > - **Dateiname:** Aus `Angebot_Mustermann.docx` wird `Angebot_Mustermann_pseudonymisiert.docx`.
 > - **Metadaten:** zum Beispiel Autor und Titel in Word und Excel
-> - **Kopf- und Fußzeilen, Kommentare, Fußnoten und Textfelder**
-> - **Links in Word:** Ist eine E-Mail-Adresse oder Webadresse verlinkt, bleiben Linktext
->   und Linkziel stehen. Word verlinkt solche Adressen oft von selbst.
-> - **Tabellen innerhalb von Tabellenzellen** in Word
+> - **Kopf- und Fußzeilen, Kommentare, Fußnoten und Textfelder**, samt Links darin
+> - **Word:** Tabellen innerhalb von Tabellenzellen, nachverfolgte Änderungen (auch
+>   gelöschter Text), Formularfelder und Inhaltssteuerelemente, automatische Felder,
+>   Namen von Textmarken
+> - **Links in Excel:** Der Zelltext wird bearbeitet, das **Linkziel** dahinter bleibt
+>   stehen, zum Beispiel `mailto:` mit der vollen Adresse. Excel verlinkt Adressen oft von
+>   selbst.
 > - **Excel:** Namen der Tabellenblätter, Formeln und als Zahl gespeicherte Werte, zum
 >   Beispiel Telefonnummern ohne Leerzeichen
 > - **Bilder und eingescannte Seiten:** Es gibt keine Texterkennung.
@@ -67,6 +70,9 @@ andere nutzbar.
 - **Verarbeitung lokal** – mit einem lokalen Modell in LM Studio, ohne Cloud-Dienst
 - **Weitgehend formaterhaltend** – DOCX-Absatzformate und XLSX-Formeln/Zahlen bleiben erhalten;
   Hervorhebungen einzelner Wörter in Word (z. B. fett) können verloren gehen
+- **Links in Word werden aufgelöst** – in Absätzen und Tabellenzellen: Das Linkziel wird
+  entfernt, auch bei Webadressen und Telefonlinks. Der Linktext wird wie normaler Text
+  bearbeitet.
 - **Robust** – erkennt in Word/Excel geöffnete (gesperrte) Dateien und versucht es erneut
 
 ---
@@ -539,7 +545,7 @@ Reporting-Funktion – siehe [SECURITY.md](SECURITY.md).
 
 ---
 
-## Geplante Verbesserungen (v1.1+)
+## Geplante Verbesserungen (nach v1.1)
 
 Diese Verbesserungen sind für künftige Versionen vorgesehen und werden nach
 Praxis-Feedback priorisiert:

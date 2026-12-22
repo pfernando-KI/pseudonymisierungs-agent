@@ -26,9 +26,10 @@ Diese Stellen bleiben im Klartext. Prüfen und ändern Sie sie selbst:
 - den **Dateinamen** (aus `Angebot_Mustermann.docx` wird
   `Angebot_Mustermann_pseudonymisiert.docx`)
 - **Metadaten** wie Autor und Titel des Dokuments
-- **Kopf- und Fußzeilen, Kommentare, Fußnoten und Textfelder**
-- **Links in Word**, zum Beispiel verlinkte E-Mail-Adressen
-- **Tabellen innerhalb von Tabellenzellen** in Word
+- **Kopf- und Fußzeilen, Kommentare, Fußnoten und Textfelder**, samt Links darin
+- in Word: **Tabellen innerhalb von Tabellenzellen**, **nachverfolgte Änderungen** (auch
+  gelöschter Text), Formularfelder und automatische Felder
+- in Excel: **Linkziele** hinter verlinkten Zellen, zum Beispiel E-Mail-Adressen
 - in Excel: **Namen der Tabellenblätter**, Formeln und als Zahl gespeicherte
   Telefonnummern
 - **Bilder und eingescannte Seiten**

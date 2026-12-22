@@ -22,6 +22,7 @@ from urllib.parse import urlsplit
 from openai import OpenAI, APIConnectionError, APITimeoutError, BadRequestError
 import fitz  # pymupdf
 from docx import Document
+from docx.oxml.ns import qn
 import openpyxl
 
 from config import (
@@ -321,6 +322,86 @@ def _anonymisiere_volltext(text, stat=None):
     )
 
 
+# --- DOCX-Links -----------------------------------------------------------
+def _ohne_link_format(run):
+    """Nimmt einem Textstueck das Aussehen eines Links (Formatvorlage, Farbe, Unterstrich)."""
+    if run.rPr is not None:
+        for name in ("w:rStyle", "w:color", "w:u"):
+            for element in run.rPr.findall(qn(name)):
+                run.rPr.remove(element)
+
+
+def _link_huelle_entfernen(element):
+    """Loest ein Link-Element auf; sein Inhalt bleibt als normaler Text an derselben Stelle."""
+    for run in element.iter(qn("w:r")):
+        _ohne_link_format(run)
+    for kind in list(element):
+        element.addprevious(kind)
+    element.getparent().remove(element)
+
+
+def _link_felder_entfernen(wurzel):
+    """Entfernt HYPERLINK-Feldfunktionen (aeltere Schreibweise von Links in Word).
+
+    Ein Feld besteht aus Beginn, Anweisung (mit dem Linkziel), Trenner, sichtbarem Text
+    und Ende. Der sichtbare Text bleibt stehen. Felder koennen verschachtelt sein.
+    """
+    anzahl = 0
+    offen = []                          # Stapel der gerade offenen Felder
+    for element in list(wurzel.iter(qn("w:fldChar"), qn("w:instrText"), qn("w:r"))):
+        if element.tag == qn("w:r"):
+            for feld in offen:
+                feld["runs"].append(element)
+            continue
+        if element.tag == qn("w:instrText"):
+            if offen:
+                offen[-1]["anweisung"] += element.text or ""
+                offen[-1]["teile"].append(element)
+            continue
+        art = element.get(qn("w:fldCharType"))
+        if art == "begin":
+            offen.append({"anweisung": "", "teile": [element], "runs": []})
+        elif offen:
+            offen[-1]["teile"].append(element)
+            if art == "end":
+                feld = offen.pop()
+                if feld["anweisung"].strip().upper().startswith("HYPERLINK"):
+                    anzahl += 1
+                    for teil in feld["teile"]:
+                        teil.getparent().remove(teil)
+                    for run in feld["runs"]:
+                        _ohne_link_format(run)
+    return anzahl
+
+
+def _docx_links_entfernen(doc):
+    """Entfernt alle Linkziele aus dem Dokumenttext und gibt die Anzahl der Links zurueck.
+
+    Laeuft VOR der Pseudonymisierung: Der Linktext wird normaler Text und danach wie jeder
+    andere Text bearbeitet. Bleibt spaeter ein Originalabsatz stehen, fehlt deshalb nichts
+    vom Text. Die Ziele verschwinden auch aus word/_rels/document.xml.rels.
+    Kopf-/Fusszeilen, Fussnoten und Kommentare sind eigene Dateiteile und bleiben unberuehrt.
+    """
+    wurzel = doc.element
+    anzahl = _link_felder_entfernen(wurzel)
+    for element in list(wurzel.iter(qn("w:hyperlink"), qn("w:fldSimple"))):
+        anweisung = element.get(qn("w:instr"), "").strip().upper()
+        if element.tag == qn("w:hyperlink") or anweisung.startswith("HYPERLINK"):
+            _link_huelle_entfernen(element)
+            anzahl += 1
+    for element in list(wurzel.iter("{*}hlinkClick", "{*}hlinkHover", "{*}hlinkMouseOver")):
+        element.getparent().remove(element)         # Links auf Bildern und Formen
+        anzahl += 1
+    for element in wurzel.iter("{urn:schemas-microsoft-com:vml}*"):
+        if element.attrib.pop("href", None) is not None:    # Formen in aelteren Dateien
+            anzahl += 1
+
+    for r_id, beziehung in list(doc.part.rels.items()):
+        if beziehung.reltype.endswith("/hyperlink"):
+            del doc.part.rels[r_id]
+    return anzahl
+
+
 # --- DOCX-Hilfen ----------------------------------------------------------
 def _setze_absatz_text(para, neuer_text):
     """Schreibt neuer_text in einen Absatz und erhaelt den Absatz-Stil."""
@@ -400,6 +481,10 @@ def _verarbeite_docx(pfad, output, stat):
         doc = Document(pfad)
     except Exception as e:  # noqa: BLE001
         raise DateiBeschaedigt(f"DOCX nicht lesbar: {e}") from e
+
+    links = _docx_links_entfernen(doc)
+    if links:
+        print(f"  {links} Link(s) aufgeloest: Ziel entfernt, Linktext wird mitbearbeitet")
 
     hat_tabellen = len(doc.tables) > 0
 
@@ -517,7 +602,7 @@ def _warne_fallback(ausgabe_name, absaetze, zellen):
     print(f"ACHTUNG: {ausgabe_name} enthaelt noch Originaltext!")
     if absaetze:
         print(f"  {absaetze} x ORIGINALABSATZ steht UNVERAENDERT im Ergebnis - mit allen")
-        print("  Namen und Daten, die darin vorkommen.")
+        print("  Namen und Daten, die darin vorkommen, auch verlinkten Adressen.")
     if zellen:
         print(f"  {zellen} x Tabellenzelle: nur E-Mail/Telefon ersetzt, Namen und Firmen")
         print("  koennen noch im Klartext dastehen.")
