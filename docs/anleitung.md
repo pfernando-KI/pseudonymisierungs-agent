@@ -23,8 +23,7 @@ Sie laden dort ein lokales Modell (siehe Schritt 1).
 
 Diese Stellen bleiben im Klartext. Prüfen und ändern Sie sie selbst:
 
-- den **Dateinamen** (aus `Angebot_Mustermann.docx` wird
-  `Angebot_Mustermann_pseudonymisiert.docx`)
+- den **Dateinamen**, zum Beispiel `Angebot_Mustermann_pseudonymisiert.docx`
 - **Metadaten** wie Autor und Titel des Dokuments
 - **Kopf- und Fußzeilen, Kommentare, Fußnoten und Textfelder**, samt Links darin
 - in Word: **Tabellen innerhalb von Tabellenzellen**, **nachverfolgte Änderungen** (auch
@@ -184,7 +183,7 @@ Das Fenster bleibt offen. Der Agent wartet jetzt auf Dokumente.
 ## Welche Dateien funktionieren?
 
 | Format | Beispiel |
-|--------|----------|
+|:-------|:---------|
 | Textdateien | `.txt` |
 | Word-Dokumente | `.docx` |
 | PDF-Dateien | `.pdf` |
@@ -261,7 +260,7 @@ Welche Stellen betroffen sind, steht in der Datei **`pseudonymisierung_fallback.
 # Hilfe bei Problemen
 
 | Problem | Lösung |
-|---------|--------|
+|:--------|:-------|
 | „LM Studio ist nicht erreichbar" | Server in LM Studio auf „Running" stellen |
 | „Keine lokalen Modelle gefunden" | In LM Studio ein lokales (GGUF-)Modell laden, kein Cloud-Modell |
 | Datei landet im Ordner `fehler/` | Datei ist beschädigt – Original prüfen |

@@ -27,5 +27,5 @@ Sicherheitsupdates werden aktuell nur für die jeweils neueste Version bereitges
 
 | Version | Unterstützt |
 |---------|-------------|
-| `main` / `v1.0.0` | ✅ |
-| ältere Stände | ❌ |
+| `main` / `v1.1.0` | ✅ |
+| ältere Stände, auch `v1.0.0` | ❌ |
