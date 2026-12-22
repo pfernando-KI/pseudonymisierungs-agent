@@ -407,6 +407,186 @@ def test_regex_vorfilter():
     pruefe(treffer2 == 0, "kurze Zahlen (Jahr/Wert) nicht als Telefon erkannt")
 
 
+@contextlib.contextmanager
+def agent_werte(**werte):
+    """Setzt Werte im Agenten-Modul und stellt sie danach wieder her."""
+    alt = {name: getattr(agent, name) for name in werte}
+    for name, wert in werte.items():
+        setattr(agent, name, wert)
+    try:
+        yield
+    finally:
+        for name, wert in alt.items():
+            setattr(agent, name, wert)
+
+
+def log_ordner(wurzel, name="server-logs"):
+    """Legt einen kuenstlichen LM-Studio-Log-Ordner mit drei Logdateien an."""
+    basis = wurzel / name
+    (basis / "2026-11").mkdir(parents=True)
+    (basis / "2026-12").mkdir()
+    for rel in ("alt.log", "2026-11/2026-11-30.1.log", "2026-12/2026-12-01.1.log"):
+        (basis / rel).write_text("Rohtext", encoding="utf-8")
+    return basis
+
+
+def loesche_still():
+    """Ruft das Loeschen auf; gibt (Anzahl, Ausgabe) zurueck."""
+    puffer = io.StringIO()
+    with contextlib.redirect_stdout(puffer):
+        anzahl = agent.loesche_lmstudio_logs()
+    return anzahl, puffer.getvalue()
+
+
+def melde_still():
+    puffer = io.StringIO()
+    with contextlib.redirect_stdout(puffer):
+        agent.melde_log_bereinigung()
+    return puffer.getvalue()
+
+
+def test_logs_loeschen(arbeit):
+    print("\n# LM-Studio-Logs: nur *.log im Log-Ordner loeschen")
+    basis = log_ordner(arbeit / "logs1")
+    behalten = [basis / "notiz.txt", basis / "2026-12" / "notiz.txt",
+                basis / "anderer-ordner" / "fremd.log",
+                basis / "2026-12" / "tiefer" / "fremd.log",
+                arbeit / "logs1" / "daneben.log"]
+    for datei in behalten:
+        datei.parent.mkdir(parents=True, exist_ok=True)
+        datei.write_text("bleibt", encoding="utf-8")
+    with agent_werte(LM_STUDIO_LOG_DIR=basis):
+        anzahl, _ = loesche_still()
+        pruefe(anzahl == 3, f"genau die 3 Logdateien geloescht (war {anzahl})")
+        pruefe(all(d.exists() for d in behalten), "andere Dateien und Ordner bleiben erhalten")
+        pruefe((basis / "2026-12").is_dir(), "Monatsordner bleibt bestehen")
+        pruefe(loesche_still() == (0, ""), "zweiter Aufruf: nichts zu tun, keine Ausgabe")
+    with agent_werte(LM_STUDIO_LOG_DIR=arbeit / "fehlt" / "server-logs"):
+        pruefe(loesche_still() == (0, ""), "fehlender Log-Ordner ist kein Fehler")
+
+
+def test_logs_symlinks(arbeit):
+    print("\n# LM-Studio-Logs: Symlinks werden nicht verfolgt")
+    basis = log_ordner(arbeit / "logs2")
+    fremd = arbeit / "fremd"
+    fremd.mkdir()
+    (fremd / "fremd.log").write_text("bleibt", encoding="utf-8")
+    try:
+        (basis / "2026-10").symlink_to(fremd, target_is_directory=True)
+        (basis / "link.log").symlink_to(fremd / "fremd.log")
+        (arbeit / "logs2b").mkdir()
+        (arbeit / "logs2b" / "server-logs").symlink_to(fremd, target_is_directory=True)
+    except OSError:
+        print("  (uebersprungen: Symlinks hier nicht erlaubt, z.B. Windows ohne Rechte)")
+        return
+    with agent_werte(LM_STUDIO_LOG_DIR=basis):
+        anzahl, _ = loesche_still()
+    pruefe(anzahl == 3 and (fremd / "fremd.log").exists(), "Ziel hinter Symlinks unberuehrt")
+    pruefe((basis / "link.log").is_symlink(), "Symlink selbst bleibt stehen")
+    with agent_werte(LM_STUDIO_LOG_DIR=arbeit / "logs2b" / "server-logs"):
+        pruefe(loesche_still()[0] == 0 and (fremd / "fremd.log").exists(),
+               "Symlink 'server-logs' auf einen anderen Ordner: nichts geloescht")
+
+
+def test_logs_sperren(arbeit):
+    print("\n# LM-Studio-Logs: falscher Ordner, abgeschaltet, anderes Geraet")
+    falsch = log_ordner(arbeit / "logs3", name="Dokumente")
+    with agent_werte(LM_STUDIO_LOG_DIR=falsch):
+        pruefe(loesche_still()[0] == 0 and (falsch / "alt.log").exists(),
+               "Ordner heisst nicht 'server-logs': nichts geloescht")
+        meldung = melde_still()
+        pruefe("WARNUNG" in meldung and "nichts geloescht" in meldung, "Warnung zum falschen Ordner")
+
+    basis = log_ordner(arbeit / "logs4")
+    with agent_werte(LM_STUDIO_LOG_DIR=basis, LM_STUDIO_LOGS_LOESCHEN=False):
+        pruefe(loesche_still()[0] == 0 and (basis / "alt.log").exists(), "abgeschaltet: nichts geloescht")
+        pruefe("abgeschaltet" in melde_still(), "Hinweis, dass das Loeschen abgeschaltet ist")
+    with agent_werte(LM_STUDIO_LOG_DIR=basis, LM_STUDIO_URL="http://anderer-rechner:1234/v1"):
+        pruefe(loesche_still()[0] == 0 and (basis / "alt.log").exists(), "anderes Geraet: nichts geloescht")
+        meldung = melde_still()
+        pruefe("anderen Geraet" in meldung and "NICHT geloescht" in meldung,
+               "Warnung: Logs liegen auf dem anderen Geraet")
+
+    for url, lokal in (("http://localhost:1234/v1", True), ("http://127.0.0.1:1234/v1", True),
+                       ("http://[::1]:1234/v1", True), ("http://10.0.0.5:1234/v1", False),
+                       ("http://localhost.example.com/v1", False),
+                       ("http://127.0.0.1.example.com/v1", False)):
+        pruefe(agent._ist_lokale_adresse(url) == lokal, f"{url} -> {'lokal' if lokal else 'nicht lokal'}")
+
+
+def test_logs_gesperrte_datei(arbeit):
+    print("\n# LM-Studio-Logs: gesperrte Datei -> Warnung statt Absturz")
+    basis = log_ordner(arbeit / "logs5")
+    original = Path.unlink
+
+    def unlink(self, *args, **kwargs):
+        if self.name == "alt.log":
+            raise PermissionError("simuliert: von LM Studio geoeffnet")
+        return original(self, *args, **kwargs)
+
+    Path.unlink = unlink
+    try:
+        with agent_werte(LM_STUDIO_LOG_DIR=basis):
+            anzahl, ausgabe = loesche_still()
+    finally:
+        Path.unlink = original
+    pruefe(anzahl == 2, "uebrige Logs trotzdem geloescht")
+    pruefe("WARNUNG" in ausgabe and "alt.log" in ausgabe, "gesperrte Datei wird genannt")
+
+
+def test_logs_im_ablauf(arbeit):
+    print("\n# LM-Studio-Logs: Start, nach jedem Dokument, Beenden")
+    basis = log_ordner(arbeit / "logs6")
+    eingang = arbeit / "input_ablauf"
+    eingang.mkdir()
+    for name in ("a_gut.txt", "b_kaputt.txt"):
+        (eingang / name).write_text("Kontakt: Max Mustermann", encoding="utf-8")
+    log = basis / "2026-12" / "neu.log"
+    vorher = []                     # Log beim Beginn jedes Schritts noch vorhanden?
+
+    def verarbeite(pfad):
+        vorher.append(log.exists() or (basis / "alt.log").exists())
+        log.write_text("Rohtext", encoding="utf-8")     # LM Studio schreibt mit
+        if pfad.name.startswith("b_"):
+            raise ValueError("simulierter Fehler")
+
+    class Zeit:                     # Ende nach dem ersten Durchlauf, wie Strg + C
+        time = staticmethod(agent.time.time)
+        strftime = staticmethod(agent.time.strftime)
+
+        @staticmethod
+        def sleep(_sekunden):
+            vorher.append(log.exists())
+            log.write_text("Nachzuegler", encoding="utf-8")
+            raise KeyboardInterrupt
+
+    puffer = io.StringIO()
+    with agent_werte(LM_STUDIO_LOG_DIR=basis, INPUT_DIR=eingang, verarbeite_datei=verarbeite,
+                     time=Zeit, waehle_modell=lambda: "test-modell",
+                     MODEL=agent.MODEL, FEHLER_ZAEHLER=agent.FEHLER_ZAEHLER), \
+            contextlib.redirect_stdout(puffer):
+        agent.main()
+    ausgabe = puffer.getvalue()
+    pruefe(vorher[:1] == [False], "beim Start geloescht")
+    pruefe(vorher[1:] == [False, False], "nach jedem Dokument geloescht, auch nach einem Fehler")
+    pruefe(not log.exists(), "beim Beenden geloescht")
+    hinweis = ausgabe.find("auch Logs anderer LM-Studio-Nutzung")
+    pruefe(0 <= hinweis < ausgabe.find("LM-Studio-Logs geloescht:"),
+           "Hinweis erscheint VOR dem ersten Loeschen")
+
+    log.write_text("Rohtext", encoding="utf-8")
+
+    def nicht_erreichbar():
+        log.write_text("Rohtext", encoding="utf-8")
+        raise agent.LLMNichtErreichbar("simuliert")
+
+    with agent_werte(LM_STUDIO_LOG_DIR=basis, INPUT_DIR=eingang,
+                     pruefe_verbindung=nicht_erreichbar), \
+            contextlib.redirect_stdout(io.StringIO()):
+        agent.main()
+    pruefe(not log.exists(), "auch geloescht, wenn der Agent vorzeitig endet")
+
+
 def test_lock_erkennung(arbeit):
     print("\n# Lock-Erkennung")
     datei = arbeit / "input" / "offen.docx"
@@ -430,6 +610,11 @@ def main():
     agent.FEHLER_LOG = arbeit / "pseudonymisierung_fehler.txt"
     agent.FALLBACK_LOG = arbeit / "pseudonymisierung_fallback.txt"
 
+    # Nie die echten LM-Studio-Logs anfassen - unabhaengig von der lokalen .env.
+    agent.LM_STUDIO_LOG_DIR = arbeit / "server-logs"
+    agent.LM_STUDIO_LOGS_LOESCHEN = True
+    agent.LM_STUDIO_URL = "http://localhost:1234/v1"
+
     print(f"Arbeitsverzeichnis: {arbeit}")
 
     test_verbindung()
@@ -451,6 +636,11 @@ def main():
     test_cloud_modell_erkennung()
     test_modellauswahl_im_terminal()
     test_keine_lokalen_modelle()
+    test_logs_loeschen(arbeit)
+    test_logs_symlinks(arbeit)
+    test_logs_sperren(arbeit)
+    test_logs_gesperrte_datei(arbeit)
+    test_logs_im_ablauf(arbeit)
     test_config_model_ist_cloud()
 
     bestanden = sum(1 for s, _ in _ergebnisse if s == "PASS")

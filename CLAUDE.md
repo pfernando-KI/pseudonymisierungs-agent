@@ -43,6 +43,9 @@ personenbezogenen Daten das Geraet.
 - Keine echten/personenbezogenen Testdaten einchecken – nur Mock-Daten wie in
   `test_offline.py`.
 
+- LM-Studio-Logs: Der Agent loescht nur `*.log` in `server-logs/` und dessen
+  Monatsordnern. Tests dazu ausschliesslich mit temporaeren Ordnern.
+
 ## Tests
 
 ```bash

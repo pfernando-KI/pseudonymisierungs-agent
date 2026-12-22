@@ -184,6 +184,16 @@ Der Agent zeigt zum Abschluss eine Bilanz: wie viele Daten er ersetzt hat sowie 
 Kontrollzeilen – echte Fehler, Zellen mit Fallback und Absätze mit Fallback (siehe
 Abschnitt „Selbstkontrolle des Agenten").
 
+# Der Agent löscht die Protokolle von LM Studio
+
+LM Studio schreibt mit, welche Texte es verarbeitet. In diesen Protokollen („Server-Logs")
+kann der **Originaltext Ihrer Dokumente** stehen. Der Agent löscht sie deshalb beim Start,
+nach jedem Dokument und beim Beenden.
+
+> **Wichtig:** Dabei werden auch Protokolle gelöscht, die durch andere Nutzung von LM Studio
+> entstanden sind. Wie Sie das Löschen abschalten, steht in der README unter
+> „LM-Studio-Logs werden gelöscht".
+
 # Wichtiger Hinweis zur Sorgfalt
 
 Die KI arbeitet sehr zuverlässig, aber nicht zu 100 % garantiert fehlerfrei.

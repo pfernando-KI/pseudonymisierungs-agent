@@ -12,10 +12,12 @@ Konfiguration: siehe config.py
 import email
 import re
 import shutil
+import signal
 import sys
 import time
 from email import policy
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from openai import OpenAI, APIConnectionError, APITimeoutError, BadRequestError
 import fitz  # pymupdf
@@ -24,6 +26,7 @@ import openpyxl
 
 from config import (
     LM_STUDIO_URL, MODEL, API_KEY, TEMPERATURE,
+    LM_STUDIO_LOG_DIR, LM_STUDIO_LOGS_LOESCHEN,
     INPUT_DIR, OUTPUT_DIR, PROCESSED_DIR, FEHLER_DIR, FEHLER_LOG, FALLBACK_LOG,
     POLL_SEKUNDEN, RETRY_SEKUNDEN, MODELL_BEIM_START_WAEHLEN, CLOUD_MODEL_MUSTER,
     PLATZHALTER, UNTERSTUETZTE_FORMATE,
@@ -607,6 +610,93 @@ def _nach_fehler(pfad):
         print(f"  WARNUNG: Datei konnte nicht nach fehler/ verschoben werden: {e}")
 
 
+# --- LM-Studio-Logs -------------------------------------------------------
+LOG_ORDNERNAME = "server-logs"                  # nur in einem Ordner dieses Namens loeschen
+RE_LOG_MONAT = re.compile(r"\d{4}-\d{2}")       # Monatsordner von LM Studio, z.B. 2026-12
+
+
+def _ist_lokale_adresse(url):
+    """True, wenn die Server-Adresse auf diesen Rechner zeigt."""
+    try:
+        host = (urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return False
+    return host in ("localhost", "::1") or re.fullmatch(r"127(\.\d{1,3}){3}", host) is not None
+
+
+def _log_ordner_gueltig():
+    """True, wenn der Zielordner wirklich 'server-logs' heisst (auch hinter einem Symlink)."""
+    try:
+        return (LM_STUDIO_LOG_DIR.name == LOG_ORDNERNAME
+                and LM_STUDIO_LOG_DIR.resolve().name == LOG_ORDNERNAME)
+    except (OSError, RuntimeError):
+        return False
+
+
+def _lmstudio_logdateien():
+    """*.log direkt im Log-Ordner und in dessen Monatsordnern, ohne Symlinks."""
+    ordner = [LM_STUDIO_LOG_DIR]
+    ordner += [p for p in LM_STUDIO_LOG_DIR.iterdir()
+               if RE_LOG_MONAT.fullmatch(p.name) and p.is_dir() and not p.is_symlink()]
+    return [d for o in ordner for d in sorted(o.iterdir())
+            if d.suffix.lower() == ".log" and d.is_file() and not d.is_symlink()]
+
+
+def loesche_lmstudio_logs():
+    """Loescht die Server-Logs von LM Studio. Gibt die Anzahl zurueck, wirft nie OSError.
+
+    Tut nichts, wenn abgeschaltet, wenn LM Studio auf einem anderen Geraet laeuft
+    oder wenn der Zielordner nicht 'server-logs' heisst (Hinweise: melde_log_bereinigung).
+    """
+    if (not LM_STUDIO_LOGS_LOESCHEN or not _ist_lokale_adresse(LM_STUDIO_URL)
+            or not _log_ordner_gueltig()):
+        return 0
+    geloescht, fehler = 0, []
+    try:
+        for datei in _lmstudio_logdateien():
+            try:
+                datei.unlink()
+                geloescht += 1
+            except FileNotFoundError:
+                pass                                # schon weg - Ziel erreicht
+            except OSError as e:                    # z.B. unter Windows noch geoeffnet
+                fehler.append(f"{datei.name} ({type(e).__name__})")
+    except FileNotFoundError:
+        pass                                        # noch kein Log-Ordner vorhanden
+    except OSError as e:
+        fehler.append(f"{LM_STUDIO_LOG_DIR} ({type(e).__name__})")
+    if geloescht:
+        print(f"LM-Studio-Logs geloescht: {geloescht} Datei(en)")
+    if fehler:
+        print("WARNUNG: LM-Studio-Logs NICHT geloescht (koennen Klartext enthalten): "
+              + ", ".join(fehler))
+        print("  LM Studio ganz beenden und die Dateien von Hand loeschen.")
+    return geloescht
+
+
+def melde_log_bereinigung():
+    """Sagt beim Start, was mit den LM-Studio-Logs passiert - VOR dem ersten Loeschen."""
+    if not _ist_lokale_adresse(LM_STUDIO_URL):
+        print(f"\nWARNUNG: LM Studio laeuft auf einem anderen Geraet ({LM_STUDIO_URL}).")
+        print("  Originaltexte gehen ueber das Netzwerk dorthin. Auch die Server-Logs mit")
+        print("  Klartext liegen dort und werden von diesem Agenten NICHT geloescht.")
+    elif not LM_STUDIO_LOGS_LOESCHEN:
+        print("\nHINWEIS: Das Loeschen der LM-Studio-Logs ist abgeschaltet.")
+        print(f"  Sie koennen Klartext enthalten: {LM_STUDIO_LOG_DIR}")
+    elif not _log_ordner_gueltig():
+        print(f"\nWARNUNG: LM_STUDIO_LOG_DIR zeigt nicht auf einen Ordner '{LOG_ORDNERNAME}':")
+        print(f"  {LM_STUDIO_LOG_DIR}")
+        print("  Es wird nichts geloescht. LM-Studio-Logs koennen Klartext enthalten.")
+    else:
+        print("\nHINWEIS: Der Agent loescht die Server-Logs von LM Studio (*.log) beim Start,")
+        print("  nach jedem Dokument und beim Beenden, weil sie Klartext enthalten koennen.")
+        print("  Es werden auch Logs anderer LM-Studio-Nutzung geloescht.")
+        print(f"  Ordner: {LM_STUDIO_LOG_DIR}")
+        print("  Abschalten: LM_STUDIO_LOGS_LOESCHEN=0 (siehe README)")
+        if not LM_STUDIO_LOG_DIR.is_dir():
+            print("  Der Ordner existiert (noch) nicht - bitte den Pfad pruefen.")
+
+
 # --- Modellauswahl --------------------------------------------------------
 def _verfuegbare_modelle():
     """Liest die in LM Studio verfuegbaren Modell-IDs (leer bei Fehler)."""
@@ -700,7 +790,25 @@ def waehle_modell():
 
 
 # --- Hauptschleife --------------------------------------------------------
+def _beenden_per_signal(_signum, _frame):
+    """Fenster geschlossen oder Prozess beendet -> wie Strg + C behandeln."""
+    raise KeyboardInterrupt
+
+
 def main():
+    for name in ("SIGTERM", "SIGHUP"):              # SIGHUP gibt es unter Windows nicht
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), _beenden_per_signal)
+    try:
+        _starte_agent()
+    except KeyboardInterrupt:
+        print("\nAgent beendet.")                   # Abbruch vor der Ueberwachung
+    finally:
+        loesche_lmstudio_logs()
+
+
+def _starte_agent():
+    """Startmeldung, Modellwahl und Ueberwachung von input_docs/."""
     global MODEL
     for ordner in (INPUT_DIR, OUTPUT_DIR, PROCESSED_DIR, FEHLER_DIR):
         ordner.mkdir(exist_ok=True)
@@ -711,6 +819,9 @@ def main():
     print("Modi: VOLLTEXT | TABELLE (automatisch erkannt)")
     print("Zum Beenden: Strg + C")
     print("=" * 50)
+
+    melde_log_bereinigung()
+    loesche_lmstudio_logs()
 
     try:
         pruefe_verbindung()
@@ -762,6 +873,8 @@ def main():
                 except Exception as e:  # noqa: BLE001
                     log_fehler(datei.name, e)
                     print(f"Uebersprungen wegen Fehler: {datei.name}")
+                finally:
+                    loesche_lmstudio_logs()
             time.sleep(POLL_SEKUNDEN)
     except KeyboardInterrupt:
         print("\n" + "=" * 50)

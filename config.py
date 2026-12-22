@@ -46,6 +46,26 @@ CLOUD_MODEL_MUSTER = [
     "command-r", "cohere",
 ]
 
+# --- LM-Studio-Logs --------------------------------------------------------
+# LM Studio schreibt Anfragen (und damit Rohtext) in eigene Server-Logs. Der
+# Agent loescht diese *.log-Dateien beim Start, nach jedem Dokument und beim
+# Beenden. ACHTUNG: Das betrifft auch Logs anderer LM-Studio-Nutzung.
+# Abschalten: LM_STUDIO_LOGS_LOESCHEN=0
+LM_STUDIO_LOGS_LOESCHEN = os.getenv("LM_STUDIO_LOGS_LOESCHEN", "1") not in ("0", "false", "False")
+
+
+def _standard_log_dir():
+    """~/.lmstudio/server-logs (macOS und Windows), sonst der Ordner aelterer Versionen."""
+    neu = Path.home() / ".lmstudio" / "server-logs"
+    alt = Path.home() / ".cache" / "lm-studio" / "server-logs"
+    return alt if alt.is_dir() and not neu.is_dir() else neu
+
+
+# Eigener Pfad per LM_STUDIO_LOG_DIR. Der Ordner muss "server-logs" heissen,
+# sonst loescht der Agent dort nichts (Schutz vor Tippfehlern).
+_log_dir = os.getenv("LM_STUDIO_LOG_DIR", "").strip()
+LM_STUDIO_LOG_DIR = Path(_log_dir).expanduser() if _log_dir else _standard_log_dir()
+
 # --- Verzeichnisse --------------------------------------------------------
 BASIS_DIR = Path(__file__).resolve().parent
 INPUT_DIR = BASIS_DIR / "input_docs"       # Originaldokumente (rote Rohdaten)

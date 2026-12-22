@@ -266,6 +266,8 @@ Alle Einstellungen stehen in **`config.py`** – dort ändern, nie in `agent.py`
 | `LM_STUDIO_URL` | `http://localhost:1234/v1` | Adresse des LM-Studio-Servers |
 | `MODEL` | `google/gemma-3-4b` | Modell-ID / Vorauswahl (muss mit LM Studio übereinstimmen) |
 | `MODELL_BEIM_START_WAEHLEN` | `True` | Modell-Auswahlmenü beim Start (False = fester Wert) |
+| `LM_STUDIO_LOGS_LOESCHEN` | `True` | Server-Logs von LM Studio löschen (siehe unten) |
+| `LM_STUDIO_LOG_DIR` | `~/.lmstudio/server-logs` | Log-Ordner von LM Studio; muss `server-logs` heißen |
 | `POLL_SEKUNDEN` | `5` | Wie oft `input_docs/` geprüft wird |
 | `RETRY_SEKUNDEN` | `30` | Wartezeit bei gesperrten Dateien |
 
@@ -276,6 +278,34 @@ Alle Einstellungen stehen in **`config.py`** – dort ändern, nie in `agent.py`
 cp .env.example .env
 # .env bearbeiten, z. B. LM_STUDIO_URL=http://192.168.1.50:1234/v1
 ```
+
+### LM-Studio-Logs werden gelöscht
+
+LM Studio schreibt Anfragen in eigene Server-Logs – und damit möglicherweise den Rohtext
+deiner Dokumente. Der Agent löscht diese Logs **beim Start, nach jedem Dokument und beim
+Beenden**.
+
+> ⚠️ Dabei werden **auch Logs anderer LM-Studio-Nutzung** gelöscht. Wenn du sie brauchst,
+> schalte das Löschen mit `LM_STUDIO_LOGS_LOESCHEN=0` in der `.env` ab.
+
+| System | Log-Ordner | Beleg |
+|--------|------------|-------|
+| macOS | `~/.lmstudio/server-logs` | [LM-Studio-Blog](https://lmstudio.ai/blog/lmstudio-v0.3.26) |
+| Windows | `C:\Users\<Name>\.lmstudio\server-logs` | [Startausgabe von LM Studio im offiziellen Bugtracker](https://github.com/lmstudio-ai/lmstudio-bug-tracker/issues/1599) |
+| ältere Versionen | `.cache/lm-studio/server-logs` im Benutzerordner | [ebenso](https://github.com/lmstudio-ai/lmstudio-bug-tracker/issues/946) |
+
+Eine feste Zusage zum Pfad macht die LM-Studio-Dokumentation nicht. Maßgeblich ist die
+Zeile „Logs are saved into …" beim Start des Servers. Weicht sie ab, setze
+`LM_STUDIO_LOG_DIR`.
+
+- **Was gelöscht wird:** nur `*.log` in diesem Ordner und seinen Monatsordnern
+  (z. B. `2026-12/`). Heißt der Ordner nicht `server-logs`, löscht der Agent nichts und warnt.
+- **LM Studio auf einem anderen Gerät:** Die Logs liegen dort und werden nicht gelöscht.
+- **Unter Windows** kann eine Logdatei gesperrt sein, solange LM Studio läuft. Der Agent
+  warnt dann. Schließt du dort das Fenster, statt `Strg + C` zu drücken, entfällt das
+  letzte Löschen.
+- **Grenzen:** Löschen ist kein sicheres Überschreiben. Backups (z. B. Time Machine) können
+  Kopien enthalten.
 
 ---
 
