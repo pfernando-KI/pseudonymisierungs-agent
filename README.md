@@ -30,11 +30,9 @@ deinem Rechner – vorausgesetzt, dort ist ein lokales Modell geladen.
 > - **Word:** Tabellen innerhalb von Tabellenzellen, nachverfolgte Änderungen (auch
 >   gelöschter Text), Formularfelder und Inhaltssteuerelemente, automatische Felder,
 >   Namen von Textmarken
-> - **Links in Excel:** Der Zelltext wird bearbeitet, das **Linkziel** dahinter bleibt
->   stehen, zum Beispiel `mailto:` mit der vollen Adresse. Excel verlinkt Adressen oft von
->   selbst.
-> - **Excel:** Namen der Tabellenblätter, Formeln und als Zahl gespeicherte Werte, zum
->   Beispiel Telefonnummern ohne Leerzeichen
+> - **Excel:** Namen der Tabellenblätter, als Zahl gespeicherte Werte (zum Beispiel
+>   Telefonnummern ohne Leerzeichen) und alle Formeln. Das gilt auch für Links, die als
+>   Formel eingetragen sind: `=HYPERLINK("mailto:…")` behält die volle Adresse.
 > - **Bilder und eingescannte Seiten:** Es gibt keine Texterkennung.
 >
 > **Manchmal bleibt ein ganzer Originalabsatz stehen:** Liefert das Modell zweimal keine
@@ -70,9 +68,10 @@ andere nutzbar.
 - **Verarbeitung lokal** – mit einem lokalen Modell in LM Studio, ohne Cloud-Dienst
 - **Weitgehend formaterhaltend** – DOCX-Absatzformate und XLSX-Formeln/Zahlen bleiben erhalten;
   Hervorhebungen einzelner Wörter in Word (z. B. fett) können verloren gehen
-- **Links in Word werden aufgelöst** – in Absätzen und Tabellenzellen: Das Linkziel wird
-  entfernt, auch bei Webadressen und Telefonlinks. Der Linktext wird wie normaler Text
-  bearbeitet.
+- **Links in Word und Excel werden aufgelöst** – in Word in Absätzen und Tabellenzellen, in
+  Excel in allen Zellen: Das Linkziel wird entfernt, auch bei Webadressen und
+  Telefonlinks. Der sichtbare Text wird normal bearbeitet. Ausnahme: `HYPERLINK`-Formeln
+  in Excel.
 - **Robust** – erkennt in Word/Excel geöffnete (gesperrte) Dateien und versucht es erneut
 
 ---

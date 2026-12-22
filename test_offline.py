@@ -175,8 +175,8 @@ def test_docx_tabelle(arbeit):
     pruefe("Max Mustermann" not in zellen_text, "Klarname nicht mehr in der Tabelle")
 
 
-def docx_treffer(pfad, *begriffe):
-    """Durchsucht alle XML- und .rels-Dateien einer DOCX nach den Begriffen (ohne Gross/Klein)."""
+def zip_treffer(pfad, *begriffe):
+    """Durchsucht alle XML- und .rels-Dateien einer DOCX/XLSX nach den Begriffen (ohne Gross/Klein)."""
     treffer = []
     with zipfile.ZipFile(pfad) as archiv:
         for name in archiv.namelist():
@@ -248,12 +248,12 @@ def test_docx_links(arbeit):
     doc.save(quelle)
 
     begriffe = ("zappelmeyer", "quirinius", "30555012345")
-    pruefe({n for n, _ in docx_treffer(quelle, *begriffe)}
+    pruefe({n for n, _ in zip_treffer(quelle, *begriffe)}
            == {"word/document.xml", "word/_rels/document.xml.rels"},
            "Gegenprobe: Suche findet die Adresse im Original (Text und .rels)")
     agent.verarbeite_datei(quelle)
     out = arbeit / "output" / "links_pseudonymisiert.docx"
-    treffer = docx_treffer(out, *begriffe)
+    treffer = zip_treffer(out, *begriffe)
     pruefe(treffer == [], f"kein Treffer in XML- und .rels-Dateien {treffer or ''}")
     erg = Document(out)
     texte = [p.text for p in erg.paragraphs]
@@ -263,7 +263,7 @@ def test_docx_links(arbeit):
     zellen = [z.text.strip() for z in erg.tables[0].rows[0].cells]
     pruefe(zellen == ["[EMAIL]", "Webseite", "Kontakt\n[EMAIL]", "Steuerberater"],
            "Zellen: Adresse ersetzt, harmloser Linktext bleibt")
-    pruefe(docx_treffer(out, "0563C1") == [], "Text sieht nicht mehr wie ein Link aus")
+    pruefe(zip_treffer(out, "0563C1") == [], "Text sieht nicht mehr wie ein Link aus")
 
 
 def test_docx_links_fallback(arbeit):
@@ -281,8 +281,8 @@ def test_docx_links_fallback(arbeit):
     out = arbeit / "output" / "linkfallback_pseudonymisiert.docx"
     pruefe(Document(out).paragraphs[0].text == "Linkfallback: quirinius@zappelmeyer.example Ende",
            "Originalabsatz samt Linktext vollstaendig")
-    pruefe(docx_treffer(out, "ziel@zappelmeyer") == [], "Linkziel ist trotzdem entfernt")
-    pruefe({n for n, _ in docx_treffer(out, "quirinius")} == {"word/document.xml"},
+    pruefe(zip_treffer(out, "ziel@zappelmeyer") == [], "Linkziel ist trotzdem entfernt")
+    pruefe({n for n, _ in zip_treffer(out, "quirinius")} == {"word/document.xml"},
            "Adresse steht nur noch als Text im Originalabsatz")
     pruefe("1 x ORIGINALABSATZ" in puffer.getvalue() and "verlinkten Adressen" in puffer.getvalue(),
            "Warnung nennt auch verlinkte Adressen")
@@ -312,6 +312,51 @@ def test_xlsx(arbeit):
     pruefe(erg["A3"].value == "[EMAIL]", "E-Mail-Zelle pseudonymisiert (Regex-Vorfilter)")
     pruefe(erg["C2"].value == "=B2*2", "Formel C2 unveraendert erhalten")
     pruefe(erg["B2"].value == 1000, "Zahlenwert B2 unveraendert erhalten")
+
+
+def test_xlsx_links(arbeit):
+    print("\n# XLSX-Links: Linkziele entfernen, Zelltext normal bearbeiten")
+    import openpyxl
+    from openpyxl.worksheet.hyperlink import Hyperlink
+    quelle = arbeit / "input" / "xlinks.xlsx"
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws["A1"] = "quirinius@zappelmeyer.example"
+    ws["A1"].hyperlink = "mailto:quirinius@zappelmeyer.example"
+    ws["A2"] = "Webseite"
+    ws["A2"].hyperlink = Hyperlink(ref="A2", target="https://zappelmeyer.example/quirinius",
+                                   tooltip="Quirinius", display="Zappelmeyer")
+    ws["A3"] = "Zentrale"
+    ws["A3"].hyperlink = "tel:+4930555012345"
+    ws["A4"] = 1000                                 # Zahl, Formel und leere Zelle mit Link
+    ws["A4"].hyperlink = "https://zappelmeyer.example/zahl"
+    ws["A4"].value = 1000
+    ws["A5"] = "=A4*2"
+    ws["A5"].hyperlink = "https://zappelmeyer.example/formel"
+    ws["A6"].hyperlink = Hyperlink(ref="A6", target="https://zappelmeyer.example/leer")
+    ws["A6"].value = None                           # openpyxl traegt sonst das Ziel als Text ein
+    ws["A7"] = "Verbunden"
+    ws.merge_cells("A7:B7")
+    ws["A7"].hyperlink = Hyperlink(ref="A7:B7", target="https://zappelmeyer.example/verbunden")
+    ws["A8"] = "Intern"
+    ws["A8"].hyperlink = Hyperlink(ref="A8", location="Quirinius!A1")
+    zweites = wb.create_sheet("Zweites")
+    zweites["C3"] = "Steuerberater"                 # Zellen-Fallback
+    zweites["C3"].hyperlink = "https://zappelmeyer.example/fallback"
+    wb.save(quelle)
+
+    begriffe = ("zappelmeyer", "quirinius", "30555012345")
+    pruefe("xl/worksheets/_rels/sheet1.xml.rels" in {n for n, _ in zip_treffer(quelle, *begriffe)},
+           "Gegenprobe: Suche findet die Adresse in der .rels-Datei des Originals")
+    agent.verarbeite_datei(quelle)
+    out = arbeit / "output" / "xlinks_pseudonymisiert.xlsx"
+    treffer = zip_treffer(out, *begriffe)
+    pruefe(treffer == [], f"kein Treffer in XML- und .rels-Dateien {treffer or ''}")
+    erg = openpyxl.load_workbook(out)
+    werte = [erg.worksheets[0][f"A{i}"].value for i in range(1, 9)]
+    pruefe(werte == ["[EMAIL]", "Webseite", "Zentrale", 1000, "=A4*2", None, "Verbunden", "Intern"],
+           "Zellinhalte: Adresse ersetzt, alles andere erhalten")
+    pruefe(erg["Zweites"]["C3"].value == "Steuerberater", "Zellen-Fallback: Text bleibt, Ziel nicht")
 
 
 def test_eml(arbeit):
@@ -771,6 +816,7 @@ def main():
     test_docx_links(arbeit)
     test_docx_links_fallback(arbeit)
     test_xlsx(arbeit)
+    test_xlsx_links(arbeit)
     test_eml(arbeit)
     test_beschaedigt(arbeit)
     test_guard_retry()

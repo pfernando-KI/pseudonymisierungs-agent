@@ -498,12 +498,42 @@ def _verarbeite_docx(pfad, output, stat):
     doc.save(output)
 
 
+def _xlsx_links_entfernen(wb, pfad):
+    """Entfernt alle Linkziele aus den Zellen (nicht aus HYPERLINK-Formeln), gibt die Anzahl zurueck.
+
+    openpyxl schreibt beim Laden das Linkziel als Text in leere Zellen. Deshalb wird im
+    Nur-Lese-Modus nachgesehen, welche verlinkten Zellen wirklich Inhalt haben.
+    """
+    verlinkt = {ws.title: [z for zeile in ws.iter_rows() for z in zeile if z.hyperlink]
+                for ws in wb.worksheets}
+    anzahl = sum(len(zellen) for zellen in verlinkt.values())
+    if not anzahl:
+        return 0
+    original = openpyxl.load_workbook(pfad, read_only=True)
+    try:
+        for titel, zellen in verlinkt.items():
+            if not zellen:
+                continue
+            gefuellt = {(z.row, z.column) for zeile in original[titel].iter_rows()
+                        for z in zeile if z.value is not None}
+            for zelle in zellen:
+                zelle.hyperlink = None
+                if (zelle.row, zelle.column) not in gefuellt:
+                    zelle.value = None
+    finally:
+        original.close()
+    return anzahl
+
+
 def _verarbeite_xlsx(pfad, output, stat):
     print("  Modus: TABELLE (XLSX)")
     try:
         wb = openpyxl.load_workbook(pfad)  # data_only=False -> Formeln bleiben erhalten
     except Exception as e:  # noqa: BLE001
         raise DateiBeschaedigt(f"XLSX nicht lesbar: {e}") from e
+    links = _xlsx_links_entfernen(wb, pfad)
+    if links:
+        print(f"  {links} Link(s) aufgeloest: Ziel entfernt, Zelltext wird normal bearbeitet")
     for ws in wb.worksheets:
         print(f"  Blatt '{ws.title}': {ws.max_row} Zeilen x {ws.max_column} Spalten")
         geprueft = 0

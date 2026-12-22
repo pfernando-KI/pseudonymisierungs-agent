@@ -28,9 +28,8 @@ Diese Stellen bleiben im Klartext. Prüfen und ändern Sie sie selbst:
 - **Kopf- und Fußzeilen, Kommentare, Fußnoten und Textfelder**, samt Links darin
 - in Word: **Tabellen innerhalb von Tabellenzellen**, **nachverfolgte Änderungen** (auch
   gelöschter Text), Formularfelder und automatische Felder
-- in Excel: **Linkziele** hinter verlinkten Zellen, zum Beispiel E-Mail-Adressen
-- in Excel: **Namen der Tabellenblätter**, Formeln und als Zahl gespeicherte
-  Telefonnummern
+- in Excel: **Namen der Tabellenblätter**, als Zahl gespeicherte Telefonnummern und
+  **Formeln**, auch Links, die mit der Formel `HYPERLINK` eingetragen sind
 - **Bilder und eingescannte Seiten**
 
 ```{=typst}

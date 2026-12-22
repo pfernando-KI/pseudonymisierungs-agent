@@ -31,6 +31,9 @@ enthalten. Lösche sie von Hand.
 - **Verlinkte Adressen in Word** blieben in Absätzen und Tabellenzellen im Klartext stehen.
   Links werden jetzt aufgelöst: Das Linkziel wird entfernt, der Linktext mitbearbeitet.
   **Prüfe Word-Dateien, die du mit v1.0.0 bearbeitet hast, noch einmal auf Links.**
+- **Links in Excel:** Hinter verlinkten Zellen blieb das Linkziel stehen, zum Beispiel die
+  volle E-Mail-Adresse. Es wird jetzt entfernt. `HYPERLINK`-Formeln bleiben unverändert.
+  **Prüfe auch Excel-Dateien aus v1.0.0 noch einmal.**
 - `test_offline.py` wartet im Terminal nicht mehr unsichtbar auf eine Eingabe.
 
 ### Geändert
