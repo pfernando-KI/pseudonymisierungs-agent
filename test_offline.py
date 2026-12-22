@@ -296,13 +296,35 @@ def test_volltext_guard_retry_exception():
     pruefe("ConnectionError" in log, "Exception-Typ im Fallback-Log vermerkt")
 
 
+class _FakeStdin(io.StringIO):
+    """Simulierte Tastatureingabe, damit kein Test auf ein echtes Terminal wartet."""
+
+    def __init__(self, eingabe="", terminal=False):
+        super().__init__(eingabe)
+        self._terminal = terminal
+
+    def isatty(self):
+        return self._terminal
+
+
+@contextlib.contextmanager
+def simulierte_eingabe(eingabe="", terminal=False):
+    """Ersetzt sys.stdin; stellt das Original auch bei Fehlern wieder her."""
+    original = sys.stdin
+    sys.stdin = _FakeStdin(eingabe, terminal)
+    try:
+        yield
+    finally:
+        sys.stdin = original
+
+
 def test_cloud_modell_erkennung():
     print("\n# Cloud-Schutz: Cloud-Modelle werden ausgeblendet")
     original = agent._verfuegbare_modelle
     agent._verfuegbare_modelle = lambda: ["google/gemma-3-4b", "gpt-4o", "claude-3-5-sonnet"]
     try:
         puffer = io.StringIO()
-        with contextlib.redirect_stdout(puffer):
+        with simulierte_eingabe(), contextlib.redirect_stdout(puffer):
             gewaehlt = agent.waehle_modell()  # nicht-interaktiv -> Default nach Filterung
         ausgabe = puffer.getvalue()
     finally:
@@ -310,6 +332,28 @@ def test_cloud_modell_erkennung():
     pruefe(gewaehlt == "google/gemma-3-4b", "nur lokales Modell wird gewaehlt")
     pruefe("ausgeblendet" in ausgabe, "Hinweis-Block fuer ausgeblendete Modelle erscheint")
     pruefe("gpt-4o" in ausgabe and "claude-3-5-sonnet" in ausgabe, "Cloud-Modelle im Hinweis genannt")
+
+
+def test_modellauswahl_im_terminal():
+    print("\n# Modellauswahl im (simulierten) Terminal")
+    orig_modelle, orig_model = agent._verfuegbare_modelle, agent.MODEL
+    orig_flag = agent.MODELL_BEIM_START_WAEHLEN
+    agent._verfuegbare_modelle = lambda: ["lokal-a", "gpt-4o", "lokal-b"]
+    agent.MODEL = "lokal-a"
+    agent.MODELL_BEIM_START_WAEHLEN = True
+
+    def waehle(eingabe):
+        with simulierte_eingabe(eingabe, terminal=True), \
+                contextlib.redirect_stdout(io.StringIO()):
+            return agent.waehle_modell()
+
+    try:
+        pruefe(waehle("\n") == "lokal-a", "Enter waehlt den Default")
+        pruefe(waehle("2\n") == "lokal-b", "Zahl waehlt aus der Liste ohne Cloud-Modelle")
+        pruefe(waehle("99\n") == "lokal-a", "ungueltige Zahl faellt auf den Default zurueck")
+    finally:
+        agent._verfuegbare_modelle, agent.MODEL = orig_modelle, orig_model
+        agent.MODELL_BEIM_START_WAEHLEN = orig_flag
 
 
 def test_keine_lokalen_modelle():
@@ -393,6 +437,7 @@ def main():
     test_volltext_guard_fallback()
     test_volltext_guard_retry_exception()
     test_cloud_modell_erkennung()
+    test_modellauswahl_im_terminal()
     test_keine_lokalen_modelle()
     test_config_model_ist_cloud()
 
