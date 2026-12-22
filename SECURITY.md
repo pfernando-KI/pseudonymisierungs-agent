@@ -19,7 +19,7 @@ So bleibt deine Meldung vertraulich, bis das Problem behoben ist.
 - **Erste Rückmeldung:** innerhalb von **7 Tagen** nach Eingang der Meldung.
 - **Fix-Ziel:** innerhalb von **30 Tagen** nach Bestätigung der Schwachstelle.
 
-Wenn ein Fix mehr Zeit braucht, informieren wir dich über den Stand.
+Wenn ein Fix mehr Zeit braucht, informiere ich dich über den Stand.
 
 ## Unterstützte Versionen
 
