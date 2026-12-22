@@ -96,9 +96,11 @@ pip install -r requirements.txt
 2. Ein Modell auswählen und laden (Standard in der Konfiguration: `google/gemma-3-4b`)
 3. Links auf **„Developer"** → Tab **„Local Server"**
 4. Server auf **„Running"** stellen
-5. Standard-Adresse ist `http://localhost:1234` – läuft LM Studio auf einem anderen
-   Gerät oder Port, die Adresse über die Umgebungsvariable `LM_STUDIO_URL` setzen
+5. Standard-Adresse ist `http://localhost:1234` – nutzt LM Studio einen anderen Port,
+   die Adresse über die Umgebungsvariable `LM_STUDIO_URL` setzen
    (siehe [Konfiguration](#konfiguration)).
+6. **„Serve on Local Network" ausgeschaltet lassen**
+   (siehe [Lokale KI sicher betreiben](#lokale-ki-sicher-betreiben)).
 
 ---
 
@@ -122,6 +124,117 @@ Fehlermeldung ab.
 **Wenn der Agent unerwartet Modelle ausblendet:** Prüfe `CLOUD_MODEL_MUSTER` in `config.py`.
 Diese Liste filtert nach Namensmustern und kann bei falsch-positiven Treffern angepasst
 werden.
+
+---
+
+## Lokale KI sicher betreiben
+
+„Lokal" heißt nicht automatisch „sicher". Auch lokale KI-Software hat Sicherheitslücken.
+
+### Warum das wichtig ist
+
+LM Studio führt GGUF-Modelle über austauschbare Laufzeitumgebungen („Runtimes") aus, zum
+Beispiel [llama.cpp](https://lmstudio.ai/docs/app/offline). In llama.cpp wurden 2026 unter
+anderem diese Lücken veröffentlicht:
+
+| Lücke | Worum es geht | Behoben in llama.cpp |
+|-------|---------------|----------------------|
+| [CVE-2026-27940](https://github.com/ggml-org/llama.cpp/security/advisories/GHSA-3p4r-fq3f-q74v) | Eine präparierte GGUF-Datei kann beim Laden fremden Code ausführen | b8146 |
+| [CVE-2026-33298](https://github.com/ggml-org/llama.cpp/security/advisories/GHSA-96jg-mvhq-q7q7) | Eine präparierte GGUF-Datei löst einen Speicherfehler aus, der möglicherweise fremden Code ausführt | b7824 |
+| [CVE-2026-43632](https://nvd.nist.gov/vuln/detail/CVE-2026-43632) | Anfragen an den Server `llama-server` können ihn abstürzen lassen oder möglicherweise Code ausführen – nur mit der Option `--sleep-idle-seconds` | siehe NVD-Eintrag |
+
+**Zur Einordnung:** Die Meldungen betreffen llama.cpp. Ob und in welchen Versionen
+LM Studio betroffen war, sagen sie nicht. CVE-2026-43632 betrifft das Programm
+`llama-server`; einen Beleg, dass LM Studio davon betroffen ist, haben wir nicht gefunden.
+Die Lücken zeigen aber zwei Dinge: Eine Modelldatei kann gefährlich sein, und ein
+KI-Server gehört nicht offen ins Netzwerk. Das
+[llama.cpp-Projekt](https://github.com/ggml-org/llama.cpp/blob/master/SECURITY.md) rät selbst
+zur Vorsicht bei Modellen aus unbekannter Quelle und davon ab, `llama-server` in
+nicht vertrauenswürdigen Netzwerken einzusetzen.
+
+### 1. LM Studio und Runtime aktuell halten
+
+Prüfe **einmal im Monat** beides – die Runtime wird
+[getrennt von der App](https://lmstudio.ai/docs/app/offline) aktualisiert:
+
+- **LM Studio:** in der App nach Updates suchen
+- **Runtime:** in den Runtime-Einstellungen von LM Studio oder im Terminal
+  ([Doku](https://lmstudio.ai/docs/cli/runtime/runtime)):
+
+```bash
+lms runtime ls        # installierte Runtimes anzeigen
+lms runtime update    # Runtimes aktualisieren
+```
+
+### 2. Modelle nur aus vertrauenswürdigen Quellen
+
+- Modelle direkt von bekannten Anbietern oder etablierten Herausgebern laden
+- Keine GGUF-Dateien aus Foren, Chats, E-Mails oder von unbekannten Konten öffnen
+
+### 3. Server nur auf diesem Rechner
+
+- **„Serve on Local Network" ausgeschaltet lassen.** Sonst ist der Server
+  [für andere Geräte im Netzwerk erreichbar](https://lmstudio.ai/docs/developer/core/server/serve-on-network).
+- **Kein Autostart:** Die Option, den Server beim Anmelden zu starten, ausgeschaltet
+  lassen. Ist sie an, läuft der Server
+  [nach dem Schließen der App im Hintergrund weiter](https://lmstudio.ai/docs/developer/core/headless).
+
+### 4. Nur bei Bedarf starten, danach ganz beenden
+
+Ein geschlossenes Fenster reicht nicht. Stoppe den Server und beende LM Studio ganz
+(macOS: `Cmd + Q`; Windows: über das Symbol im Infobereich). LM Studio stellt beim nächsten
+Öffnen den letzten Serverzustand wieder her – deshalb den Server vor dem Beenden stoppen.
+
+Danach prüfen, ob noch etwas auf dem Port lauscht:
+
+```bash
+# macOS
+lsof -nP -iTCP:1234 -sTCP:LISTEN
+
+# Windows
+netstat -ano | findstr :1234
+```
+
+- **Keine Ausgabe:** Der Server ist aus.
+- **`127.0.0.1:1234`:** Der Server läuft und ist nur von diesem Rechner erreichbar.
+- **`*:1234` oder `0.0.0.0:1234`:** Der Server ist auch aus dem Netzwerk erreichbar – sofort
+  stoppen und „Serve on Local Network" ausschalten.
+
+### 5. Ausgehende Verbindungen sperren
+
+Zum Arbeiten braucht LM Studio
+[kein Internet](https://lmstudio.ai/docs/app/offline), nur für die Modellsuche, Downloads
+und Updates. Sperre die ausgehenden Verbindungen und gib sie für Updates kurz frei.
+
+- **macOS:** [LuLu](https://objective-see.org/products/lulu.html), eine kostenlose
+  Open-Source-Firewall für ausgehende Verbindungen. Verbindungen von LM Studio blockieren.
+- **Windows:** Die eingebaute Firewall erlaubt ausgehende Verbindungen standardmäßig. Lege
+  unter „Windows Defender Firewall mit erweiterter Sicherheit" → „Ausgehende Regeln" eine
+  Regel an, die das Programm LM Studio blockiert
+  ([Anleitung von Microsoft](https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/configure#create-an-outbound-program-or-service-rule)).
+  Für Updates die Regel kurz deaktivieren.
+
+LM Studio kann aus mehreren Programmen bestehen (z. B. App und Hintergrunddienst). Prüfe
+deshalb nach dem Einrichten, ob die Sperre wirkt: Die Modellsuche in LM Studio darf nichts
+mehr laden, der Agent muss weiter funktionieren.
+
+### 6. Originale, Logs und Backups schützen
+
+- **Verschlüsseln:** Festplatte mit
+  [FileVault](https://support.apple.com/guide/security/volume-encryption-with-filevault-sec4c6dc1b6e/1/web/1)
+  (macOS) oder
+  [BitLocker](https://learn.microsoft.com/de-de/windows/security/operating-system-security/data-protection/bitlocker/)
+  (Windows), Backups ebenfalls (z. B.
+  [Time Machine](https://support.apple.com/guide/mac-help/keep-your-time-machine-backup-disk-secure-mh21241/mac)).
+- **Nicht in Cloud-Ordnern:** Den Agenten-Ordner nicht in iCloud Drive, OneDrive, Dropbox
+  oder Google Drive ablegen. Das gilt auch für „Schreibtisch" und „Dokumente", wenn sie
+  synchronisiert werden.
+
+### 7. Nach einem Modellwechsel zuerst mit erfundenen Daten testen
+
+Jedes Modell arbeitet anders. Lege zuerst ein Dokument mit erfundenen Namen, Firmen und
+Adressen ein und prüfe das Ergebnis Zeile für Zeile. Das gilt auch nach Updates von
+LM Studio, der Runtime oder des Agenten.
 
 ---
 
@@ -276,8 +389,12 @@ Alle Einstellungen stehen in **`config.py`** – dort ändern, nie in `agent.py`
 
 ```bash
 cp .env.example .env
-# .env bearbeiten, z. B. LM_STUDIO_URL=http://192.168.1.50:1234/v1
+# .env bearbeiten, z. B. anderer Port: LM_STUDIO_URL=http://localhost:1235/v1
 ```
+
+> ⚠️ Trage hier kein anderes Gerät ein. Die Originaltexte gingen sonst unverschlüsselt
+> über das Netzwerk, und die Server-Logs lägen auf dem anderen Gerät. Der Agent warnt
+> beim Start, wenn die Adresse nicht auf diesen Rechner zeigt.
 
 ### LM-Studio-Logs werden gelöscht
 

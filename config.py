@@ -7,7 +7,7 @@ LM_STUDIO_URL und MODEL lassen sich zusaetzlich per Umgebungsvariable
 ueberschreiben (z.B. in einer .env oder direkt im Terminal), ohne diese
 Datei zu aendern:
 
-    export LM_STUDIO_URL="http://192.168.1.50:1234/v1"
+    export LM_STUDIO_URL="http://localhost:1235/v1"
     export MODEL="google/gemma-3-4b"
 """
 import os

@@ -109,7 +109,6 @@ def _verbindungs_hinweis():
         f"  2. Modell '{MODEL}' laden\n"
         "  3. Reiter 'Local Server' -> 'Start Server'\n"
         f"  4. Pruefen, dass Adresse und Port stimmen: {LM_STUDIO_URL}\n"
-        "  5. Falls der Agent auf einem anderen Geraet laeuft: Netzwerk/Firewall pruefen\n"
         + "!" * 60
     )
 
@@ -678,7 +677,7 @@ def melde_log_bereinigung():
     """Sagt beim Start, was mit den LM-Studio-Logs passiert - VOR dem ersten Loeschen."""
     if not _ist_lokale_adresse(LM_STUDIO_URL):
         print(f"\nWARNUNG: LM Studio laeuft auf einem anderen Geraet ({LM_STUDIO_URL}).")
-        print("  Originaltexte gehen ueber das Netzwerk dorthin. Auch die Server-Logs mit")
+        print("  Originaltexte gehen ueber das Netzwerk dorthin (bei http unverschluesselt). Auch die Server-Logs mit")
         print("  Klartext liegen dort und werden von diesem Agenten NICHT geloescht.")
     elif not LM_STUDIO_LOGS_LOESCHEN:
         print("\nHINWEIS: Das Loeschen der LM-Studio-Logs ist abgeschaltet.")
